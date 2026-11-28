@@ -1,1 +1,0 @@
-Copy the contents into your existing website repository, preserving .git and .gitattributes. Only V2 changed files are included; no historical map files or unchanged photos. Check teammate edits before overwriting. Do not commit this instruction file if not needed.
