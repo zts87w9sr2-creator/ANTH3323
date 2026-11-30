@@ -16,7 +16,7 @@ const popupVariants={"LOC-023": 1, "LOC-020": 2, "LOC-036": 3, "LOC-040": 1, "LO
 const iconNames={'LOC-001':'high','LOC-013':'murray','LOC-036':'murray','LOC-033':'wahfu'};
 const pointFeatures=[...places.values()].filter(f=>f.geometry?.type==='Point');
 // Screenshot-inspired overview: Hong Kong Island, southern Kowloon and northern Lamma.
-const extent=L.latLngBounds([[22.196,114.105],[22.329,114.265]]);
+const extent=L.latLngBounds([[22.18957,114.11393],[22.33052,114.25954]]);
 const map=L.map('map',{minZoom:9,maxZoom:19,zoomSnap:.1,zoomDelta:.5,wheelDebounceTime:20,wheelPxPerZoomLevel:95,touchZoom:true,zoomControl:false,attributionControl:true}); L.control.zoom({position:'topleft'}).addTo(map);map.attributionControl.setPrefix('<a href="https://leafletjs.com/">Leaflet</a>');
 // Safari desktop trackpad pinch: native GestureEvent, not a browser page zoom.
 function enableMacPinch(m){
