@@ -6,7 +6,23 @@ for(const s of stories){if(!byPlace.has(s.place))byPlace.set(s.place,[]);byPlace
 const FULL_STORY_READINGS=window.HAUNT_FULL_STORIES||{};
 function storyReading(s){return FULL_STORY_READINGS[s.id]||null;}
 function mixedTitle(n){return esc(n).replace(/([\u3400-\u9fff])(\s*[A-Za-z0-9]+\s*)(?=[\u3400-\u9fff])/g,(_,han,latin)=>`${han}<span class="mixed-title-latin">${latin}</span>`);}
-function readingHTML(s){const r=storyReading(s);return r?`<h3 class="reading-title">${mixedTitle(r.title)}</h3>${r.paragraphs.map(p=>`<p>${esc(p)}</p>`).join('')}`:esc(s.fullText||'');}
+function readingHTML(s){
+ const r=storyReading(s);
+ if(!r?.paragraphs?.length)return `<p>${esc(s.fullText||'')}</p>`;
+ const sources=r.sources||[], vetted=(source)=>safeURL(source?.url);
+ const a=(source,label)=>{const url=vetted(source);return url?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(source.label)}">${esc(label)}</a>`:'';};
+ const refs=(indices=[])=>indices.length?` <small class="reading-citations">${indices.map(i=>a(sources[i],`[${i+1}]`)).join(' ')}</small>`:'';
+ const paragraph=(p,i)=>`<p>${esc(p)}${refs(r.paragraphRefs?.[i])}</p>`;
+ const rows=r.paragraphs.map(paragraph);
+ const stop=r.paragraphs[0].indexOf('。');
+ const split=r.short&&stop>0&&stop<r.paragraphs[0].length-1;
+ const lead=split?paragraph(r.paragraphs[0].slice(0,stop+1),0):rows[0];
+ const rest=split?paragraph(r.paragraphs[0].slice(stop+1),0):rows.slice(1).join('');
+ const sourceLinks=sources.map((source,i)=>vetted(source)?`<li>${a(source,`[${i+1}] ${source.label}`)}</li>`:'').join('');
+ const note=r.editorNote?`<p class="reading-note"><strong>資料備註</strong>　${esc(r.editorNote.text)}${refs(r.editorNote.refs)}</p>`:'';
+ const type=r.short?'來源摘要':'文獻整理';
+ return `<h3 class="reading-title">${mixedTitle(r.title)}</h3><p class="reading-type"><small>${type} · ${esc(r.kind)}</small></p>${lead}<details class="reading-more"><summary>完整故事</summary><div>${rest}${note}${sourceLinks?`<h4>原文及參考資料</h4><ul>${sourceLinks}</ul>`:''}</div></details>`;
+}
 function netFor(id){const n=window.PLACE_NETWORK;const pid=n?.map?.[id];return (pid&&n?.places?.[pid])||n?.island||null;}
 function jumpToAnalysis(id){const net=netFor(id),frame=document.querySelector('#analysis iframe');if(!net||!frame)return;analysisReturn={center:map.getCenter(),zoom:map.getZoom(),scroll:$('detailContent').scrollTop};skipDetailRestore=true;$('detail').close();all('.nav button').find(b=>b.dataset.page==='analysis')?.click();const send=()=>frame.contentWindow?.postMessage({type:'HAUNT_OPEN_NET',place:net,mode:'terms'},'*');frame.addEventListener('load',send,{once:true});send();setTimeout(send,700);}
 function returnFromAnalysis(){if(!analysisReturn)return;const state=analysisReturn;analysisReturn=null;syncAnalysisReturn();requestAnimationFrame(()=>{map.invalidateSize({pan:false});map.setView(state.center,state.zoom,{animate:false});if(!$('detail').open)$('detail').showModal();$('detailContent').scrollTop=state.scroll;fitTitles($('detailContent'));});}
