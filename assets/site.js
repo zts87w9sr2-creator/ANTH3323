@@ -33,15 +33,15 @@ const osmCredit='&copy; <a href="https://www.openstreetmap.org/copyright">OpenSt
 const hkmsCredit='<a class="hkms-credit" href="https://api.portal.hkmapservice.gov.hk/disclaimer"><img src="https://api.hkmapservice.gov.hk/mapapi/landsdlogo.jpg" alt="" width="20" height="20"> Map from Lands Department</a>';
 const CARTO_PROJECT_KEY='cb1_5hmz_1_c2f3c199fb17deb0419e824c';
 const baseMaps=[
- {id:'hkms', label:'HKMS 矢量（預設）', source:'HKMS', layer:L.tileLayer(
+ {id:'hkms', label:'HKMS（預設）', source:'HKMS', layer:L.tileLayer(
   'https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/{z}/{x}/{y}.png',
   {maxZoom:19,minNativeZoom:10,maxNativeZoom:20,noWrap:true,attribution:hkmsCredit}
  )},
- {id:'osm', label:'OSM（OpenStreetMap）', source:'OpenStreetMap', layer:L.tileLayer(
+ {id:'osm', label:'OpenStreetMap', source:'OpenStreetMap', layer:L.tileLayer(
   'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   {maxZoom:19,maxNativeZoom:19,attribution:osmCredit}
  )},
- {id:'positron', label:'CARTO（Positron）', source:'CARTO Positron', layer:L.tileLayer(
+ {id:'positron', label:'CARTO', source:'CARTO Positron', layer:L.tileLayer(
   'https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?key='+encodeURIComponent(CARTO_PROJECT_KEY),
   {maxZoom:19,maxNativeZoom:19,attribution:osmCredit+' &copy; <a href="https://carto.com/attribution/">CARTO</a>'}
  )}
