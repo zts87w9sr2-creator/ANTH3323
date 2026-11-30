@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>鬼故有跡 · Ghost Archive — Prototype v1.0</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ═══════════════════ HOME ═══════════════════ -->
+<section id="screen-home" class="screen active">
+  <div class="home-bg"></div>
+  <div class="home-inner">
+    <div class="title-block">
+      <div class="title-kicker">港島鬼故調查檔案室</div>
+      <h1 class="title-main">鬼故有跡</h1>
+      <div class="title-sub">GHOST ARCHIVE · 一場關於「了解」而非「驅趕」的作戰</div>
+      <div class="title-line"></div>
+    </div>
+    <div class="home-menu">
+      <button class="menu-btn" id="btn-new">新遊戲 <span>開始調查</span></button>
+      <button class="menu-btn" id="btn-continue">繼續遊戲 <span>從上次進度</span></button>
+      <button class="menu-btn" id="btn-database">檔案庫 <span>來源與檔案索引</span></button>
+      <button class="menu-btn ghost-btn" id="btn-about">關於本原型 <span>設計說明</span></button>
+    </div>
+    <div class="home-footer">
+      <span>PROTOTYPE v1.0</span>
+      <span>固定視角 · 文本分析 × 守夜防鬼</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ SETUP ═══════════════════ -->
+<section id="screen-setup" class="screen">
+  <div class="panel-wrap">
+    <div class="panel">
+      <h2>遊戲設定</h2>
+      <p class="muted">請選擇你本次的遊玩模式</p>
+      <div class="difficulty-grid">
+        <button class="diff-card selected" data-diff="standard">
+          <strong>標準模式</strong>
+          <small>全部機制，一夜時長為6分鐘</small>
+        </button>
+        <button class="diff-card" data-diff="noghost">
+          <strong>無鬼模式</strong>
+          <small>無鬼 · 不扣電量 · 不會自動過夜</small>
+        </button>
+      </div>
+      <div class="start-grid" id="start-grid">
+        <button type="button" class="start-card selected" id="btn-start-fresh">
+          <strong>從新開始</strong>
+          <small>由教程開始，逐學操作</small>
+        </button>
+        <div class="start-card" id="btn-start-jump">
+          <strong>跳轉至</strong>
+          <select id="opt-start-night">
+            <option value="1">第一夜</option>
+            <option value="2">第二夜</option>
+            <option value="3">第三夜</option>
+          </select>
+          <small>直接開始所選夜</small>
+        </div>
+      </div>
+      <label class="check-row"><input type="checkbox" id="opt-audio" checked> 開啟音效（聲音會由小到大）</label>
+      <div class="panel-actions">
+        <button class="menu-btn small" id="btn-setup-start">開始 →</button>
+        <button class="menu-btn small ghost-btn" id="btn-setup-back">返回</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ NIGHT INTRO (CRT TYPEWRITER) ═══════════════════ -->
+<section id="screen-intro" class="screen intro-screen">
+  <div class="crt-frame">
+    <div class="crt-screen">
+      <div class="crt-content">
+        <div class="crt-header">GHOST ARCHIVE // 檔案室終端機</div>
+        <div class="crt-lines" id="intro-lines"></div>
+      </div>
+      <div class="crt-scanlines" aria-hidden="true"></div>
+      <div class="crt-glass" aria-hidden="true"></div>
+    </div>
+    <div class="crt-foot">
+      <span>按 Enter／空白鍵略過</span>
+      <button class="mini-btn" id="btn-intro-skip">跳過過場 ›</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ GAME ═══════════════════ -->
+<section id="screen-game" class="screen">
+  <header class="hud">
+    <div class="hud-left">
+      <span class="hud-night" id="hud-night">第一夜 · 美利樓</span>
+      <span class="hud-time" id="hud-time">12:00 AM</span>
+    </div>
+    <div class="hud-center">
+      <span class="hud-ghosts" id="hud-ghosts">鬼 0</span>
+    </div>
+    <div class="hud-right">
+      <span class="hud-battery-label">電量</span>
+      <div class="battery-bar"><div class="battery-fill" id="battery-fill"></div></div>
+      <span class="hud-battery-num" id="battery-num">100%</span>
+      <span class="hud-progress" id="hud-progress">報告 0/10</span>
+      <button class="mini-btn hidden" id="btn-next-night">下一夜</button>
+      <button class="mini-btn" id="btn-pause">暫停</button>
+    </div>
+  </header>
+
+  <!-- ═══════════ ROOM VIEW ═══════════ -->
+  <div id="room-view" class="game-view active">
+    <div id="room-scene" class="room-scene">
+      <div class="scene-bg" aria-hidden="true"></div>
+
+      <div class="scene-window" aria-hidden="true">
+        <img class="window-view" src="assets/window-view-large.png" alt="">
+        <div class="window-ghost" id="window-ghost"><div class="wg-shape"></div></div>
+        <div class="window-light" id="window-light"></div>
+        <img class="window-frame" src="assets/window-frame-large.png" alt="">
+      </div>
+
+      <div class="scene-bulb" aria-hidden="true">
+        <div class="bulb-glow" id="bulb-glow"></div>
+        <img src="assets/bulb.png" alt="">
+      </div>
+
+      <div class="scene-desk">
+        <img class="desk-board" src="assets/desk-board.png" alt="">
+        <img class="scene-item calendar" src="assets/calendar.png" alt="">
+        <img class="scene-item news-a" src="assets/newspaper.png" alt="">
+        <img class="scene-item folder-a" src="assets/folder-papers.png" alt="">
+        <img class="scene-item loose-a" src="assets/loose-papers.png" alt="">
+        <img class="scene-item note-a" src="assets/note-strip.png" alt="">
+        <img class="scene-item bottle" src="assets/bottle.png" alt="">
+        <img class="scene-item incense" src="assets/incense-burner.png" alt="">
+        <img class="scene-item fan" src="assets/fan.png" alt="">
+        <img id="room-monitor" class="scene-hotspot monitor-cctv" src="assets/monitor-cctv.png" alt="展開左側監控">
+        <img id="room-computer" class="scene-hotspot computer-monitor" src="assets/computer-monitor.png" alt="展開右側電腦">
+        <img class="scene-item keyboard" src="assets/keyboard.png" alt="">
+        <img class="scene-item mouse" src="assets/mouse.png" alt="">
+        <img id="desk-ward-button" class="scene-hotspot ward-bagua" src="assets/ward-bagua.png" alt="按下桌上結界">
+      </div>
+
+      <svg id="scene-fx" viewBox="0 0 1200 675" preserveAspectRatio="none" aria-hidden="true">
+        <rect id="ward-field" x="20" y="20" width="1160" height="635" fill="rgba(183,160,203,.07)" stroke="#b7a0cb" stroke-width="3" stroke-dasharray="9 7" opacity="0" pointer-events="none"/>
+      </svg>
+
+      <div class="scene-vignette" aria-hidden="true"></div>
+      <div class="room-controls">
+        <div class="room-power">
+          <div class="rp-label">POWER LEFT · <span id="room-power-num">100%</span></div>
+          <div class="rp-bar"><div id="room-power-fill"></div></div>
+          <div class="rp-usage">USAGE <span id="room-usage"></span></div>
+          <div class="rp-ward" id="cf-defense-info">啟動「結界」抵禦鬼怪入侵 · -2% 電</div>
+        </div>
+        <div class="room-buttons">
+          <button class="room-btn" id="btn-room-cam">📷 展開監控 <small>左側面板</small></button>
+          <button class="room-btn" id="btn-room-comp">💻 展開電腦 <small>右側面板</small></button>
+        </div>
+      </div>
+
+      <!-- 左側監控面板：關掉即收起，露出主場景左邊 -->
+      <aside id="monitor-panel" class="side-panel side-left collapsed">
+        <div class="sp-head">
+          <span class="sp-title">📷 監控面板</span>
+          <button class="sp-toggle" id="btn-cam-toggle">開</button>
+        </div>
+        <div class="sp-body">
+          <div class="cf-cam-status" id="cf-cam-status">監控關閉</div>
+          <div class="floorplan" id="floorplan"><img id="floorplan-img" alt="地形圖"><div class="fp-hotspots" id="fp-hotspots"></div></div>
+          <div class="mf-legend">紅點 = 鬼的位置</div>
+          <div class="cam-viewport" id="cam-viewport">
+            <div class="cv-feed" id="cv-feed"><div class="cv-figure" id="cv-figure"></div><div class="cv-scan"></div></div>
+            <div class="cv-label" id="cv-label">點平面圖上的房間看房間影像</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 右側電腦面板：關掉即收起，露出主場景右邊 -->
+      <aside id="computer-panel" class="side-panel side-right collapsed">
+        <div class="sp-head">
+          <span class="sp-title">💻 檔案電腦</span>
+          <button class="sp-toggle" id="btn-comp-toggle">開</button>
+        </div>
+        <div class="sp-body">
+          <div class="monitor-tabs" id="monitor-tabs">
+            <button class="tab active" data-tab="report">報告</button>
+            <button class="tab" data-tab="files">檔案</button>
+            <button class="tab" data-tab="map">地圖</button>
+            <button class="tab" data-tab="text">文字</button>
+            <button class="tab" data-tab="network">網絡</button>
+          </div>
+          <div class="monitor-body" id="monitor-body"></div>
+          <div class="monitor-status" id="monitor-status">系統就緒 · 報告</div>
+        </div>
+      </aside>
+
+      <div class="room-alert hidden" id="room-alert">⚠ 有影子貼近窗外，快啟動「結界」！</div>
+    </div>
+  </div>
+
+  <footer class="game-footer">
+    <span id="footer-hint">提示：左側監控只看見鬼的位置，不會令牠停住；鬼到保安室後停留 8 秒便會攻擊，請按桌上「結界」。</span>
+  </footer>
+</section>
+
+<!-- ═══════════════════ TUTORIAL OVERLAY ═══════════════════ -->
+<section id="screen-tutorial" class="screen overlay-screen tut-overlay">
+  <div class="tut-panel call-panel" id="tut-panel">
+    <div class="call-top">
+      <div class="call-id"><span class="call-avatar">檔</span><span><b>港島鬼故檔案室</b><small>來電 · 語音指引</small></span></div>
+      <div class="call-meta"><span class="rec-dot"></span><span id="call-timer">通話中 00:00</span><span class="signal">▂▄▆</span></div>
+    </div>
+    <div class="tut-drag" id="tut-drag">⋮⋮ 拖曳可移動面板　·　<button class="tut-skip" id="btn-tut-min">收起</button><button class="tut-skip" id="btn-tut-skip">跳過教程</button></div>
+    <div class="tut-narration hidden" id="tut-narration"><span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i></span><span id="tut-narration-text"></span></div>
+    <div class="tut-step-count" id="tut-step-count">步驟 1 / 8</div>
+    <h2 id="tut-step-title"></h2>
+    <div class="tut-step-body" id="tut-step-body"></div>
+    <div class="tut-step-action" id="tut-step-action"></div>
+    <div class="tut-nav">
+      <button class="mini-btn" id="tut-prev">上一步</button>
+      <button class="menu-btn small" id="tut-next">下一步</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ PAUSE ═══════════════════ -->
+<section id="screen-pause" class="screen overlay-screen">
+  <div class="panel">
+    <h2>暫停</h2>
+    <div class="panel-actions column">
+      <button class="menu-btn small" id="btn-resume">繼續</button>
+      <button class="menu-btn small ghost-btn" id="btn-pause-home">回到首頁（進度會保留）</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ DEATH ═══════════════════ -->
+<section id="screen-death" class="screen overlay-screen">
+  <div class="jumpscare" id="jumpscare"><div class="jumpscare-noise"></div><div class="jumpscare-face" id="jumpscare-face"></div><div class="jumpscare-word" id="jumpscare-word"></div></div>
+  <div class="death-panel">
+    <div class="death-label">INVESTIGATION INTERRUPTED</div>
+    <h2 class="death-main">調查中斷</h2>
+    <div class="death-actions">
+      <button class="menu-btn small" id="btn-death-retry">由本夜 12am 重來</button>
+      <button class="menu-btn small ghost-btn" id="btn-death-home">回到首頁</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ SUMMARY ═══════════════════ -->
+<section id="screen-summary" class="screen">
+  <div class="panel-wrap">
+    <div class="panel summary-panel">
+      <div class="summary-stamp" id="summary-stamp">6:00 AM</div>
+      <h2 id="summary-title">第一夜 · 結算</h2>
+      <div class="summary-stats">
+        <div class="stat"><span>防住鬼怪</span><strong id="stat-ghosts">0 / 8</strong></div>
+        <div class="stat"><span>本夜任務</span><strong id="stat-tasks">0 / 10</strong></div>
+        <div class="stat"><span>累計進度</span><strong id="stat-total">0 / 30</strong></div>
+      </div>
+      <div class="summary-report" id="summary-report"></div>
+      <div class="panel-actions summary-actions">
+        <button class="menu-btn small hidden" id="btn-summary-stay">重新開始這一夜</button>
+        <button class="menu-btn small" id="btn-summary-next">繼續</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ ENDING ═══════════════════ -->
+<section id="screen-ending" class="screen">
+  <div class="ending-wrap">
+    <div class="ending-eyebrow" id="ending-eyebrow">終局</div>
+    <h1 id="ending-title">選擇</h1>
+    <div class="ending-body" id="ending-body"></div>
+    <div class="ending-choice" id="ending-choice">
+      <button class="ending-card" data-ending="A"><strong>結局 A · 驅除</strong><span>不了解，就只能驅趕。</span></button>
+      <button class="ending-card locked" data-ending="B" id="ending-b"><strong>結局 B · 安魂</strong><span>需要 30/30 任務完成才能選擇。</span></button>
+    </div>
+    <button class="menu-btn small hidden" id="btn-ending-confirm">確認選擇</button>
+    <button class="menu-btn small ghost-btn" id="btn-ending-home">回到首頁</button>
+  </div>
+</section>
+
+<!-- ═══════════════════ DATABASE ═══════════════════ -->
+<section id="screen-database" class="screen">
+  <div class="db-layout">
+    <aside class="db-side">
+      <h2>檔案庫</h2>
+      <p class="muted">所有已解鎖的檔案、來源與證據狀態。標示「待查」者未當作定論。</p>
+      <div id="db-list" class="db-list"></div>
+      <button class="menu-btn small ghost-btn" id="btn-db-home">返回首頁</button>
+    </aside>
+    <main class="db-main" id="db-main"><div class="db-empty">選擇左側檔案以閱讀。</div></main>
+  </div>
+</section>
+
+<!-- ═══════════════════ ABOUT ═══════════════════ -->
+<section id="screen-about" class="screen">
+  <div class="panel-wrap">
+    <div class="panel about-panel">
+      <h2>關於本原型 v1.0</h2>
+      <p>《鬼故有跡》設計文件的可玩原型。核心循環：<strong>聽聲找鬼 → 開監控點房間 → 看窗外影子／關掉面板騰出視線 → 按桌上結界護全室 → 繼續做研究</strong>。</p>
+      <h3>玩法</h3>
+      <ul>
+        <li><strong>只有標準與無鬼兩種模式</strong>：標準模式保留全部機制；<strong>無鬼模式不扣電量、不會自動過夜</strong>，時鐘到 6:00 AM 後可按右上「下一夜」，或在結算時選擇「留在這一夜」。新遊戲亦可選擇由第一／二／三夜開始，跳過前面的夜。</li>
+        <li><strong>每晚開始前有約 5 秒 CRT 打字過場</strong>，逐字打出該夜中英名稱、副題與 00:00，可按 Enter／空白鍵或「跳過過場」略過。</li>
+        <li><strong>v2.5.0 教程十步，做成來電介面</strong>：身份 → 開電腦 → 地圖認三晚目標 → 報告 → <strong>檔案來源判斷（+15%）</strong> → <strong>網絡連線（+10%）</strong> → 監控 → 點房間 → 按界 → 電量說明／開始第一夜。第 4 步要「先開報告、再按下一步」。教程地形圖只有 01 房間1、02 房間2，橙色 <strong>YOU 是保安室，不是監控鏡頭，不可點擊</strong>。<strong>教程不扣電量</strong>，一開監控就會出現一隻安全的教學用鬼，點房間後逐步走向保安室，用來練習觀察與按界；短句粵語旁白，可拖曳、收起或跳過。</li>
+        <li><strong>檔案直接在電腦裡看，重點清晰</strong>：21 份檔案（每夜 7／6／8），只列出指定的來源索引 M01–M07／H01–H06／W01–W06／D08–D09。每份檔案底部有一個固定而且明顯的來源判斷面板，完成後檔案列表會顯示「✓ 已完成來源判斷」；標黃字句仍可點，但只顯示詞頻提示。H03 另有影片文字轉錄，按時間軸分七段（預設顯示前三段）。可依來源性質篩選。</li>
+        <li><strong>監控與電腦是左右兩側的獨立面板</strong>，可同時開著。<strong>監控寬度固定，電腦填滿其餘空間</strong>；關掉一邊即露出該側主場景。<strong>主場景已無門</strong>，只有中央窗外走廊；鬼到達時，剪影直接疊在窗景之上。警示不再明說方向：聽聲音遠近、看窗外影子，或盯住監控。</li>
+        <li><strong>監控只顯示房間內鬼的位置，不會令鬼停住</strong>；正規夜晚鬼速整體 ×0.4，教程維持 ×1。每晚地形圖不同（5 → 8 → 9 房），直接使用玩家原圖，只疊透明可點擊按鈕；鬼只沿相鄰編號移動（例如 04 → 03 或 05，03 → 02 或 04），偶爾退一步，不會亂竄，聲音遠疏近密。</li>
+        <li><strong>結界是唯一防禦</strong>：桌上的「界」護住整間房間，標準模式 -2% 電、維持 10 秒，期間可擋下所有到達保安室的鬼，之後有 14 秒恢復期；教程與無鬼模式不扣電。不顯示鬼的類型，也沒有符紙道具。</li>
+        <li>標準模式一晚 <strong>360 秒</strong>（12am–6am，每遊戲小時 60 秒）；基本耗電每小時 15%，開一個設備 ×1.1、兩個 ×1.2；完成所有來源判斷回 15% 電，每題網絡問題回 10%，每晚最多回 45% 電。鬼到達保安室時沒有預警，停留 8 秒後攻擊；鬼不會干擾閱讀檔案。死亡畫面只有「調查中斷」，重來時<strong>保留本夜研究進度</strong>。</li>
+      </ul>
+      <h3>資料與原型限制</h3>
+      <ul>
+        <li>短引、年代與來源編號取自《港島鬼故三案研究小冊子》《港島鬼故事地圖資料彙編》與 QGIS／Gephi 資料包；未核的版次、片段時間碼、款項與墳場範圍一律標「待查」。</li>
+        <li>QGIS／Voyant／VOSviewer／Gephi 以示意介面呈現，非真正分析工具。音效由瀏覽器合成，暫無粵語錄音。</li>
+        <li>關於頁底部設有「作者通道」，供作者設定每晚關係網絡的正式答案；<strong>三座建築都已開放編輯</strong>——華富邨依作者提供的清單<strong>上載</strong>了 26 個關係節點（地點 6／機構人物 3／時間 3／事件 7／鬼故 7）。v2.4.8 已安裝作者更新的<strong>華富邨第 1、3 題答案</strong>（12／8 條連線）；<strong>第 2 題不再是網絡</strong>，改為「亂葬崗範圍」疊圖考證任務，收在遊戲的網絡分頁裡。</li>
+        <li>網絡圖的節點位置<strong>以作者通道為唯一來源</strong>：作者通道裡排成怎樣，遊戲裡就顯示成怎樣，不再由遊戲自行計算分佈。儲存某一題只會更新該題，總圖與其餘兩題不受影響。</li>
+        <li>總圖與各題分頁設有<strong>「把連線分派到問題」</strong>：畫好一條連線後，下面會列出它，點「問題 1／2／3」即時寫入該題（再點一次移除）。這是<strong>作者工具，遊戲內不會出現</strong>；遊戲端只顯示該題有被連線的節點，還沒連的節點留在作者通道。</li>
+        <li>作者通道另有<strong>「＋新增節點」</strong>（先選欄位再輸入名稱，自動排進該欄）與<strong>「總圖預設連線」</strong>（時間軸／鬼故集中／官方—社群鏈三組，一按即換上該組總圖連線）。新增的節點放在獨立圖層，原有清單不會被改動。</li>
+        <li>美利樓第三題已改用<strong>成嘉士</strong>（1963 年差餉估價署署長，5 月 19 日法事由他主持）取代惠柳新（Brian D. Wilson，1971–74 年運輸署署長，主持的是 1974 年美利大廈那一組）。惠柳新仍保留在總圖與新聞原文裡，因為他本來就屬於 1974 年那一組。</li>
+        <li>答案來源改為<strong>本機儲存與 author-data.js 取較新者</strong>：在作者通道存過一次之後，本機那份會記下時間；之後若更新了 author-data.js，重新載入頁面就會自動採用新檔案，不會再被舊的本機資料蓋住。</li>
+        <li>按節點後，左側面板已和<strong>文字分析融合</strong>：原本的「引用檔案」改成<strong>詞頻、上下文、詞群聚焦</strong>——詞頻是即時數這夜所有原文裡該詞出現幾次，上下文列出真正含該詞的句子，詞群聚焦帶出文字分頁裡最接近的一組詞群；原本放「W05：北面一向是農地……」的位置改成 v2.5.1 的<strong>「短原因（來源代號），因此應連到 xxx」</strong>連線提示，例如「無故消失的客人」會顯示「論壇提及赤柱美利樓發生的事件（M02），因此應連到『1982後』」。原本沒有說明的事件／鬼故節點會補充<strong>標示「延伸」的相近段落</strong>；已有來源說明的節點維持原樣。提示面板在左、網絡圖在右，維持約定的 <strong>3:7 左右並排</strong>（依 1360:620 等比縮放）；面板可自行捲動，連線提示放在最上面，狀態列明確顯示「已選／已取消／已連線」。</li>
+        <li>題目網絡改成<strong>直線・聚簇・核心放大</strong>：連線最多的節點最大、放正中，週圍幾顆中等樞紐各自帶著一圈小節點，相關的聚在一起，連線<strong>一律直線</strong>；五類節點以不同顏色成群。作者通道的問題分頁與遊戲用同一套排版，同一個節點兩邊位置完全一致；總圖仍維持五欄方便逐欄編輯。節點大小仍帶<strong>群組語意</strong>，例如美利樓第一題的「美利樓」「美利大廈」會比「1963」「1974」「1982後」大。直線也不能穿過別的圓點，所以樞紐改用黃金角散開、擋路的節點會被移到最近的空位；八題實測<strong>零圓重疊、零出界、零穿線</strong>，作者通道與遊戲座標完全一致。</li>
+        <li>連線提示不再整句節錄，改為<strong>短原因＋來源代號</strong>，後接「因此應連到」；詳細詞頻／上下文／詞群聚焦都在同一塊面板，可自行捲動。</li>
+        <li><strong>遊戲只顯示該題正式連線涉及的節點</strong>：作者在作者通道先放進題目、但還沒連線的節點只留在作者通道，不會出現在玩家畫面；遊戲端離開題目資料前會再用本題正式連線篩一次，確保沒有零連線的孤點。</li>
+        <li><strong>美利樓三題答案已還原</strong>：先前安裝高街最終答案時誤把美利樓那份覆蓋掉，現由作者找回的匯出檔補回（總圖 22 節點／23 條連線，三題 9／7／6 條），<strong>高街最終版原封不動</strong>；題目分頁按鈕現在讀取各夜自己的作者題名。</li>
+        <li>網絡題目<strong>不再預先送答案</strong>，每題開場進度由 0 開始。v2.4.8 已把先前模仿 Gemini Canvas 的<strong>節點拖曳、滑過高亮、還原排版全部移除</strong>，節點位置固定由作者排版決定。</li>
+        <li><strong>華富邨的問題 2／3 分頁已補回</strong>：先前本機只存過問題 1 時，分頁列會誤以為只有一題；現在三題分頁恆常存在。遊戲端也改為逐題判斷，作者還沒建立答案的題目沿用原本題組，不會拿別題的關係圖頂替或顯示空白網絡。</li>
+        <li><strong>「亂葬崗範圍」疊圖考證</strong>（第三夜第 2 題，放在網絡分頁）：以 2026 數碼地形圖（11-SW-C／HK80）為底，疊上 1949、1963、2021 三張航空照片。三張歷史圖各自可以<strong>單獨開關顯示、單獨調透明度（預設 50%）</strong>；疊加前已按 <code>11-SW-C.tfw</code> 的方格網座標做三點仿射配準（每像素 0.4233 m，畫布 1 px ≈ 1.189 m），並在圖上標出 HK80 格網。2021 圖的綠色＝農地、橙色＝疑似墳地。玩家要在底圖上<strong>點選屬於雞籠灣墳場範圍的樓宇名稱</strong>；需要時可展開梁啟智〈華富邨以前真的是亂葬崗嗎？〉的引文提示。因為地圖已搬進網絡分頁，<strong>除教程夜外不再顯示獨立的地圖分頁</strong>；文字分頁暫時保留。</li>
+      </ul>
+      <button class="menu-btn small ghost-btn" id="btn-author">作者通道 <span>關係連線編輯器</span></button>
+      <button class="menu-btn small ghost-btn" id="btn-about-home">返回首頁</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ AUTHOR TOOL ═══════════════════ -->
+<section id="screen-author" class="screen">
+  <div class="author-wrap">
+    <header class="author-header">
+      <div><h2>作者通道 · 關係連線編輯器</h2><p class="muted">三座建築（美利樓／高街鬼屋／華富邨）都可切換「總圖／問題 1／2／3」，逐題查看與編輯該題的關係圖；點兩個節點連線，可退回上一步、清除所有連線。華富邨的 26 個節點已依作者清單上載，第 1、3 題答案已建立，第 2 題改為遊戲內的疊圖地圖任務（不在此處連線）；三個問題分頁恆常存在，即使只存過其中一題也不會消失；美利樓三題答案已由作者找回的匯出檔補回，高街最終版不受影響。問題分頁採直線聚簇排版，遊戲端與這裡共用同一組座標。總圖與各題分頁下方可把任一條連線<strong>直接分派到問題 1／2／3</strong>（再點一次移除），按完即時生效，遊戲內亦同步；遊戲端不會顯示這組按鈕。右上可「＋新增節點」（先選欄位）與套用「總圖預設連線」。這裡排好的節點位置就是遊戲裡看到的位置；保存某一題只會更新該題，總圖不受影響。保存後成為遊戲正式答案並重新產生 author-data.js。</p></div>
+      <button class="menu-btn small ghost-btn" id="btn-author-home">返回首頁</button>
+    </header>
+    <div id="author-buildings" class="author-buildings"></div>
+    <div id="author-body" class="author-body"></div>
+  </div>
+</section>
+
+<div id="toast" class="toast"></div>
+
+<script src="data.js"></script>
+<script src="articles.js"></script>
+<script src="author-data.js"></script>
+<script src="game.js"></script>
+<script src="author.js"></script>
+</body>
+</html>

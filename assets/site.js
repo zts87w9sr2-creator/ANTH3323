@@ -168,7 +168,7 @@ function detailNetworkPreview(id){
 }
 function layoutStoryDetail(id,s){
  const content=$('detailContent'),name=content.querySelector('.popup-name'),en=content.querySelector('.popup-en'),loc=content.querySelector('.popup-place'),photo=content.querySelector('.popup-photo'),precisionEl=content.querySelector('.popup-precision'),category=content.querySelector('.category-line');
- const headings=all(':scope > h2',content),background=headings[0]?.nextElementSibling,reading=content.querySelector('.full-story'),readingTitle=reading?.querySelector('.reading-title'),analysis=content.querySelector('.story-analysis'),sources=content.querySelector('.sources');
+ const headings=[...content.querySelectorAll(':scope > h2')],background=headings[0]?.nextElementSibling,reading=content.querySelector('.full-story'),readingTitle=reading?.querySelector('.reading-title'),analysis=content.querySelector('.story-analysis'),sources=content.querySelector('.sources');
  const grid=document.createElement('div');grid.className='detail-editorial-grid';
  const left=document.createElement('div');left.className='detail-editorial-left';
  const right=document.createElement('aside');right.className='detail-editorial-right';right.setAttribute('aria-label','文獻共現圖及資料來源');
