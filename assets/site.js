@@ -33,10 +33,7 @@ const osmCredit='&copy; <a href="https://www.openstreetmap.org/copyright">OpenSt
 const hkmsCredit='<a class="hkms-credit" href="https://api.portal.hkmapservice.gov.hk/disclaimer"><img src="https://api.hkmapservice.gov.hk/mapapi/landsdlogo.jpg" alt="" width="20" height="20"> Map from Lands Department</a>';
 const CARTO_PROJECT_KEY='cb1_5hmz_1_c2f3c199fb17deb0419e824c';
 const baseMaps=[
- {id:'hkms', label:'HKMS（預設）', source:'HKMS', layer:L.tileLayer(
-  'https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/{z}/{x}/{y}.png',
-  {maxZoom:19,minNativeZoom:10,maxNativeZoom:20,noWrap:true,attribution:hkmsCredit}
- )},
+ {id:'hkms', label:'HKMS（預設）', source:'HKMS', layer:null},
  {id:'osm', label:'OpenStreetMap', source:'OpenStreetMap', layer:L.tileLayer(
   'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   {maxZoom:19,maxNativeZoom:19,attribution:osmCredit}
@@ -59,15 +56,18 @@ function baseMessage(message=''){
 function switchBase(id){
  const next=baseMaps.find(base=>base.id===id);
  if(!next || next===activeBase)return;
- if(activeBase)map.removeLayer(activeBase.layer);
+ if(activeBase?.layer)map.removeLayer(activeBase.layer);
+ if(activeBase?.id==='hkms')map.attributionControl.removeAttribution(hkmsCredit);
  activeBase=next;
  basePane.dataset.basemap=id;
  baseSelect.value=id;
  if(baseSource)baseSource.textContent='底圖：'+next.source;
  baseMessage();
- next.layer.addTo(map);
+ if(next.layer)next.layer.addTo(map);
+ else if(id==='hkms')map.attributionControl.addAttribution(hkmsCredit);
 }
 for(const base of baseMaps){
+ if(!base.layer)continue;
  let failed=0, loaded=0;
  base.layer.on('loading',()=>{failed=0;loaded=0;});
  base.layer.on('tileerror',()=>{failed++;});
@@ -77,12 +77,10 @@ for(const base of baseMaps){
   if(failed && !loaded && base.id==='positron'){
    switchBase('osm');
    baseMessage('CARTO 底圖未能載入（預覽網址可能未獲授權），已返回 OSM。');
-  }else if(base.id==='hkms'&&!vectorWanted&&failed&&!loaded){
-   baseMessage('HKMS 備援底圖未能載入，請嘗試切換底圖。');
   }
  });
 }
-// Default HKMS vector rendering; keep the raster layer invisible unless vector loading fails.
+// Default HKMS vector rendering; switch directly to OpenStreetMap on failure.
 // Keep all Leaflet positions, overlays and three mutually exclusive user-facing base choices.
 const vectorRoot='https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/vt/';
 const vectorStyleURL=vectorRoot+'basemap/WGS84/resources/styles/root.json';
@@ -233,8 +231,8 @@ function stopVector(){
 }
 function vectorFallback(token,message){
  if(!vectorWanted||token!==vectorToken)return;
- stopVector();basePane.style.opacity='1';baseSelect.value='hkms';if(baseSource)baseSource.textContent='底圖：HKMS（點陣備援）';
- baseMessage(message+'，已使用 HKMS 點陣備援底圖。');
+ stopVector();basePane.style.opacity='1';switchBase('osm');
+ baseMessage(message+'，已切換至 OpenStreetMap。');
 }
 async function showVector(){
  stopVector();basePane.style.opacity='0';switchBase('hkms');vectorWanted=true;const token=++vectorToken;
