@@ -1,11 +1,12 @@
 'use strict';
 const $=id=>document.getElementById(id), all=(q,base=document)=>[...base.querySelectorAll(q)], esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const themeColors={'其他／背景不明':'#273eeb','城市變遷與地方記憶':'#4aea83','戰爭與集體創傷':'#9c46ce','日常生活中的恐懼':'#14c1dc','死亡與亡魂':'#e31a1c','民間信仰與超自然力量':'#818181','禁忌與行為規範':'#ea9284'};
+const themeColors={'其他／背景不明':'#3f5566','城市變遷與地方記憶':'#4aea83','戰爭與集體創傷':'#9c46ce','日常生活中的恐懼':'#1f7f8c','死亡與亡魂':'#e31a1c','民間信仰與超自然力量':'#818181','禁忌與行為規範':'#ea9284'};
 const stories=window.STORIES, byPlace=new Map(), places=new Map(json_HK_Island_Ghost_Coordinates_7.features.map(f=>[f.properties.place_id,f])), themePlaces=new Map(json_Ghost_Places_Analysis_8.features.map(f=>[f.properties.place_id,f.properties]));
 for(const s of stories){if(!byPlace.has(s.place))byPlace.set(s.place,[]);byPlace.get(s.place).push(s)}
 const FULL_STORY_READINGS=window.HAUNT_FULL_STORIES||{};
 function storyReading(s){return FULL_STORY_READINGS[s.id]||null;}
-function readingHTML(s){const r=storyReading(s);return r?`<h3 class="reading-title">${esc(r.title)}</h3>${r.paragraphs.map(p=>`<p>${esc(p)}</p>`).join('')}`:esc(s.fullText||'');}
+function mixedTitle(n){return esc(n).replace(/([\u3400-\u9fff])(\s*[A-Za-z0-9]+\s*)(?=[\u3400-\u9fff])/g,(_,han,latin)=>`${han}<span class="mixed-title-latin">${latin}</span>`);}
+function readingHTML(s){const r=storyReading(s);return r?`<h3 class="reading-title">${mixedTitle(r.title)}</h3>${r.paragraphs.map(p=>`<p>${esc(p)}</p>`).join('')}`:esc(s.fullText||'');}
 function netFor(id){const n=window.PLACE_NETWORK;const pid=n?.map?.[id];return (pid&&n?.places?.[pid])||n?.island||null;}
 function jumpToAnalysis(id){const net=netFor(id),frame=document.querySelector('#analysis iframe');if(!net||!frame)return;analysisReturn={center:map.getCenter(),zoom:map.getZoom(),scroll:$('detailContent').scrollTop};skipDetailRestore=true;$('detail').close();all('.nav button').find(b=>b.dataset.page==='analysis')?.click();const send=()=>frame.contentWindow?.postMessage({type:'HAUNT_OPEN_NET',place:net,mode:'terms'},'*');frame.addEventListener('load',send,{once:true});send();setTimeout(send,700);}
 function returnFromAnalysis(){if(!analysisReturn)return;const state=analysisReturn;analysisReturn=null;syncAnalysisReturn();requestAnimationFrame(()=>{map.invalidateSize({pan:false});map.setView(state.center,state.zoom,{animate:false});if(!$('detail').open)$('detail').showModal();$('detailContent').scrollTop=state.scroll;fitTitles($('detailContent'));});}
@@ -83,7 +84,7 @@ function precision(id,s){return places.get(id)?.properties.precision_short||shap
 function resetView(){map.fitBounds(extent,{padding:[0,0],maxZoom:15,animate:false});}resetView();
 const markerDimensions={"high": [50, 64, 25, 61], "murray": [50, 64, 25, 61], "wahfu": [50, 64, 25, 61], "skull": [34, 43, 17, 40]};
 function makeIcon(id){const name=iconNames[id]||'skull',d=markerDimensions[name];return L.icon({iconUrl:'assets/'+name+'.png',iconSize:d.slice(0,2),iconAnchor:d.slice(2),className:'ghost-icon'});}
-function makeFeature(f){const id=f.properties.place_id,p=f.geometry.coordinates,latlng=[p[1],p[0]];let layer;if(mode==='ghost')layer=L.marker(latlng,{icon:makeIcon(id),pane:iconNames[id]?'landmarkPins':'markerPane',zIndexOffset:iconNames[id]?1000:0,title:f.properties.name_zh,alt:f.properties.name_zh});else layer=L.circleMarker(latlng,{bubblingMouseEvents:false,radius:10,color:'#202420',weight:1.2,fillOpacity:1,fillColor:themeColors[themePlaces.get(id)?.primary_theme]||'#b3a587'});layer.on('click',()=>showPlace(id,layer.getLatLng(),null,false));return layer;}
+function makeFeature(f){const id=f.properties.place_id,p=f.geometry.coordinates,latlng=[p[1],p[0]];let layer;if(mode==='ghost')layer=L.marker(latlng,{icon:makeIcon(id),pane:iconNames[id]?'landmarkPins':'markerPane',zIndexOffset:iconNames[id]?1000:0,title:f.properties.name_zh,alt:f.properties.name_zh});else layer=L.circleMarker(latlng,{bubblingMouseEvents:false,radius:10,color:'#d9cba8',weight:1.1,fillOpacity:1,fillColor:themeColors[themePlaces.get(id)?.primary_theme]||'#b3a587'});layer.on('click',()=>showPlace(id,layer.getLatLng(),null,false));return layer;}
 function renderMap(){exitClusterFocus();map.closePopup();clusters.clearLayers();specialLayer.clearLayers();themeLayer.clearLayers();rendered.clear();if(mode==='ghost'){if(map.hasLayer(themeLayer))map.removeLayer(themeLayer);if(!map.hasLayer(clusters))clusters.addTo(map)}else{if(map.hasLayer(clusters))map.removeLayer(clusters);if(!map.hasLayer(themeLayer))themeLayer.addTo(map)}for(const f of pointFeatures){const id=f.properties.place_id;if(!matched.has(id))continue;const l=makeFeature(f);rendered.set(id,l);(mode==='ghost'?(iconNames[id]?specialLayer:clusters):themeLayer).addLayer(l)}renderLegend();queuePinLayout();}
 function renderLegend(){const list=mode==='ghost'?[['高街','high'],['美利樓','murray'],['華富邨','wahfu'],['其他鬼故地點','skull']].map(([n,k])=>`<div class="legend-item"><img src="assets/${k}.png" alt="">${n}</div>`):Object.entries(themeColors).map(([n,c])=>`<div class="legend-item"><span class="dot" style="background:${c}"></span>${esc(n)}</div>`);$('legend').innerHTML=list.join('');alignLegend();}
 function alignLegend(){const f=$('legend'),m=$('mapwrap');f.style.setProperty('--legend-offset',Math.max(8,Math.round(m.getBoundingClientRect().left-f.getBoundingClientRect().left)+8)+'px');}
@@ -131,7 +132,65 @@ const historicInfo={
 const localBackground={'LOC-009':'摩星嶺位於港島西部，昔日曾設軍事防禦設施，現仍有部分軍事遺跡。','LOC-001':'1892年落成，原為外籍醫護宿舍，其後用作精神科設施，原立面獲保留。','LOC-003':'域多利監獄為昔日監獄設施，現屬大館的歷史建築群。','LOC-005':'香港中央醫院曾在此提供醫療服務，於2012年停業。','LOC-007':'上環站為港鐵港島綫車站，工程曾預留東九龍綫連接空間。','LOC-024':'鯉魚門公園及度假村前身為舊鯉魚門軍營。','LOC-037':'赤柱監獄於1937年啟用。','LOC-036':'美利樓由中環原址拆卸後在赤柱海旁重組。'};
 function sourceHTML(ss,extra=[],evidence=''){const refs=new Map();for(const s of ss){for(const x of s.sources||[])refs.set(x.url,x.label);for(const x of storyReading(s)?.sources||[])if(x.url&&!refs.has(x.url))refs.set(x.url,x.label);}for(const [label,url] of extra)refs.set(url,label);return `<details class="sources"><summary>資料來源</summary><div>${[...refs].map(([url,label])=>{const u=safeURL(url);return u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(label)} · ${esc(new URL(u).hostname)}</a>`:`<p>${esc(label)}：${esc(url)}</p>`}).join('')}${evidence?`<p>${esc(evidence)}</p>`:''}</div></details>`}
 let miniMap=null,skipDetailRestore=false,detailKind=null,historicReturn=null,detailPlace=null,analysisReturn=null;function clearMini(){if(miniResizeObserver){miniResizeObserver.disconnect();miniResizeObserver=null}if(miniMap){miniMap.remove();miniMap=null}}
-function showDetail(id,s){if(detailKind==='historic'&&miniMap){historicReturn={id:detailPlace,center:miniMap.getCenter(),zoom:miniMap.getZoom(),scroll:$('detailContent').scrollTop,sources:all('.sources[open]',$('detailContent')).length>0};}else if(detailKind!=='story'){historicReturn=null;}clearMini();detailKind='story';detailPlace=id;$('detail').classList.add('story-detail');setCategoryTint($('detail'),id,s);const b=localBackground[id]||historicInfo[id]?.background||`${s.name}位於${s.district}的${s.area}一帶。`;const extra=historicInfo[id]?.refs||[];$('detailContent').innerHTML=header(id,s)+`<h2>地方背景</h2><p>${esc(b)}</p><h2>故事記載</h2><div class="full-story" data-story-id="${esc(s.id||'')}">${readingHTML(s)}</div>${netFor(id)?`<button class="story-analysis" type="button">查看此地點的文獻共現圖 ↗</button>`:''}${sourceHTML([s],extra,[s.background,s.photoNote,historicInfo[id]?.evidence].filter(Boolean).join('　'))}`;if(!$('detail').open)$('detail').showModal();$('detailContent').scrollTop=0;sizeDetailPhoto();$('detailContent').querySelector('.story-analysis')?.addEventListener('click',()=>jumpToAnalysis(id));requestAnimationFrame(()=>fitTitles($('detailContent')))}
+function detailNetworkPreview(id){
+ const net=netFor(id);if(!net)return null;
+ const terms=(net.terms||[]).filter(t=>t.t&&Number(t.df)>0);
+ const box=document.createElement('div');box.className='detail-network-preview';
+ const chart=document.createElement('div');chart.className='detail-network-chart';box.append(chart);
+ const controls=document.createElement('div');controls.className='detail-network-controls';controls.setAttribute('role','group');controls.setAttribute('aria-label','顯示關鍵詞數量');
+ const labelEl=document.createElement('span');labelEl.textContent='顯示關鍵詞：';controls.append(labelEl);
+ const choices=[8,16,24,'all'];
+ const buttons=choices.map(n=>{const btn=document.createElement('button');btn.type='button';btn.textContent=n==='all'?'全部':`${n} 個`;btn.dataset.count=n;btn.setAttribute('aria-pressed','false');if(n!=='all'&&n>terms.length)btn.disabled=true;controls.append(btn);return btn;});box.append(controls);
+ const info=document.createElement('details');info.className='detail-network-help';
+ const summary=document.createElement('summary');summary.textContent='ⓘ';summary.setAttribute('aria-label','文獻共現圖讀圖說明');summary.title='讀圖說明';info.append(summary);
+ const help=document.createElement('div');help.innerHTML='<span class="network-legend-row"><i class="network-legend-line solid" aria-hidden="true"></i><span>實線：地點相關文獻收錄的詞語</span></span><span class="network-legend-row"><i class="network-legend-line dashed" aria-hidden="true"></i><span>虛線：詞語於同一文獻中共現</span></span>';info.append(help);
+ box.networkHelp=info;
+ function render(count){
+  const selected=terms.slice(0,count==='all'?terms.length:count),dense=selected.length>8;
+  const w=440,h=dense?Math.max(350,Math.ceil(selected.length/2)*25+36):350,cx=w/2,cy=h/2;
+  const nodes=selected.map((t,i)=>{if(!dense){const a=-Math.PI/2+2*Math.PI*i/Math.max(1,selected.length),cos=Math.cos(a),sin=Math.sin(a),side=Math.abs(cos)>.35;
+   const reserve=side?Math.max(22,Array.from(t.t).length*13+21):20,rx=Math.min(165,(cx-reserve)/Math.max(.01,Math.abs(cos)));
+   return {...t,x:cx+rx*cos,y:cy+143*sin,side,left:cos<0};}
+   const half=Math.ceil(selected.length/2),left=i<half,j=left?i:i-half,n=left?half:selected.length-half,y=18+(h-36)*(n===1?.5:j/Math.max(1,n-1));
+   const reserve=Math.max(28,Array.from(t.t).length*13+19),x=left?reserve:w-reserve;return {...t,x,y,left,side:true};});
+  const byTerm=new Map(nodes.map(n=>[n.t,n])),edges=(net.term_edges||[]).filter(e=>byTerm.has(e.a)&&byTerm.has(e.b)&&e.w>0);
+  const graphLabel=net.name||'文獻共現圖';
+  const chunks=Array.from(graphLabel),lbl=[],lineLength=Math.ceil(chunks.length/Math.ceil(chunks.length/6));while(chunks.length)lbl.push(chunks.splice(0,lineLength).join(''));
+  const label=lbl.map((line,i)=>`<tspan x="${cx}" dy="${i?16:0}">${esc(line)}</tspan>`).join('');
+  const membership=nodes.map(n=>`<line x1="${cx}" y1="${cy}" x2="${n.x}" y2="${n.y}" stroke="#a1c6a7" stroke-width="1.25" opacity=".90"/>`).join('');
+  const cooccur=edges.map(e=>{const a=byTerm.get(e.a),b=byTerm.get(e.b);return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#d5b781" stroke-dasharray="4 3" stroke-width="${Math.min(2.7,1.05+.19*e.w)}" opacity="${dense?.65:.82}"><title>${esc(e.a)}／${esc(e.b)}：${e.w} 篇共現文獻</title></line>`;}).join('');
+  const dots=nodes.map(n=>{const side=n.side,left=n.left,anchor=side?(left?'end':'start'):'middle',tx=side?n.x+(left?-13:13):n.x,ty=side?n.y+4:n.y+(n.y<cy?-17:24);return `<g class="detail-term"><title>${esc(n.t)}：${n.df} 篇文獻</title><circle cx="${n.x}" cy="${n.y}" r="${Math.min(dense?7:11,5+Math.sqrt(n.df)*1.5)}" fill="#87a58b" stroke="#afc1a6" stroke-width=".7"/><text x="${tx}" y="${ty}" text-anchor="${anchor}" fill="#eee4d1" font-size="${dense?12:13}">${esc(n.t)}</text></g>`;}).join('');
+  chart.innerHTML=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(net.name)}：${selected.length} 個現有關鍵詞" xmlns="http://www.w3.org/2000/svg">${membership}${cooccur}<circle cx="${cx}" cy="${cy}" r="49" fill="#354b3c" stroke="#8ba48c" stroke-width="1.5"/><text x="${cx}" y="${cy+4-(lbl.length-1)*8}" text-anchor="middle" font-size="13" fill="#eee4d1">${label}</text>${dots}</svg>`;
+  buttons.forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.count===String(count))));
+ }
+ buttons.forEach((btn,i)=>btn.addEventListener('click',()=>render(choices[i])));render(8);
+ return box;
+}
+function layoutStoryDetail(id,s){
+ const content=$('detailContent'),name=content.querySelector('.popup-name'),en=content.querySelector('.popup-en'),loc=content.querySelector('.popup-place'),photo=content.querySelector('.popup-photo'),precisionEl=content.querySelector('.popup-precision'),category=content.querySelector('.category-line');
+ const headings=all(':scope > h2',content),background=headings[0]?.nextElementSibling,reading=content.querySelector('.full-story'),readingTitle=reading?.querySelector('.reading-title'),analysis=content.querySelector('.story-analysis'),sources=content.querySelector('.sources');
+ const grid=document.createElement('div');grid.className='detail-editorial-grid';
+ const left=document.createElement('div');left.className='detail-editorial-left';
+ const right=document.createElement('aside');right.className='detail-editorial-right';right.setAttribute('aria-label','文獻共現圖及資料來源');
+ const head=document.createElement('div');head.className='detail-editorial-head'+(photo?'':' no-photo');
+ if(photo){const image=document.createElement('div');image.className='detail-editorial-image';image.append(photo);head.append(image);}
+ const meta=document.createElement('div');meta.className='detail-editorial-meta';
+ const idLine=document.createElement('div');idLine.className='detail-story-id';idLine.textContent=s.id||'';meta.append(idLine);
+ if(readingTitle){readingTitle.classList.add('detail-editorial-title');meta.append(readingTitle);}
+ const placeTitle=document.createElement('div');placeTitle.className='detail-place-title';for(const el of [name,en])if(el)placeTitle.append(el);if(placeTitle.childNodes.length)meta.append(placeTitle);
+ const placeMeta=document.createElement('div');placeMeta.className='detail-place-meta';for(const el of [loc,precisionEl])if(el)placeMeta.append(el);if(placeMeta.childNodes.length)meta.append(placeMeta);
+ if(category)meta.append(category);
+ head.append(meta);left.append(head);
+ for(const el of [headings[0],background,headings[1],reading])if(el)left.append(el);
+ if(analysis){const tool=document.createElement('div');tool.className='detail-network-toolbar';const title=document.createElement('h2');title.textContent='文獻共現圖';const graph=detailNetworkPreview(id);if(graph?.networkHelp)title.append(graph.networkHelp);tool.append(title,analysis);right.append(tool);if(graph)right.append(graph);}
+ if(sources)right.append(sources);
+ grid.append(left,right);content.append(grid);
+ const localStories=byPlace.get(id)||[];const i=localStories.findIndex(t=>t.id===s.id);if(localStories.length>1&&i>=0){const foot=document.createElement('div');foot.className='detail-editorial-pager';const previous=localStories[i-1],next=localStories[i+1];
+ const titleFor=t=>storyReading(t)?.title||t.name;
+ foot.innerHTML=`<button type="button" class="detail-prev" ${previous?'':'disabled'}>${previous?`← 上一則：${esc(titleFor(previous))}`:'← 上一則'}</button><span>${i+1} / ${localStories.length}</span><button type="button" class="detail-next" ${next?'':'disabled'}>${next?`下一則：${esc(titleFor(next))} →`:'下一則 →'}</button>`;
+ foot.querySelector('.detail-prev').onclick=()=>{if(previous)showDetail(previous.place,previous)};foot.querySelector('.detail-next').onclick=()=>{if(next)showDetail(next.place,next)};content.append(foot);}
+}
+function showDetail(id,s){if(detailKind==='historic'&&miniMap){historicReturn={id:detailPlace,center:miniMap.getCenter(),zoom:miniMap.getZoom(),scroll:$('detailContent').scrollTop,sources:all('.sources[open]',$('detailContent')).length>0};}else if(detailKind!=='story'){historicReturn=null;}clearMini();detailKind='story';detailPlace=id;$('detail').classList.add('story-detail');setCategoryTint($('detail'),id,s);const b=localBackground[id]||historicInfo[id]?.background||`${s.name}位於${s.district}的${s.area}一帶。`;const extra=historicInfo[id]?.refs||[];$('detailContent').innerHTML=header(id,s)+`<h2>地方背景</h2><p>${esc(b)}</p><h2>故事記載</h2><div class="full-story" data-story-id="${esc(s.id||'')}">${readingHTML(s)}</div>${netFor(id)?`<button class="story-analysis" type="button">查看完整共現圖 ↗</button>`:''}${sourceHTML([s],extra,[s.background,s.photoNote,historicInfo[id]?.evidence].filter(Boolean).join('　'))}`;layoutStoryDetail(id,s);if(!$('detail').open)$('detail').showModal();$('detailContent').scrollTop=0;sizeDetailPhoto();$('detailContent').querySelector('.story-analysis')?.addEventListener('click',()=>jumpToAnalysis(id));requestAnimationFrame(()=>fitTitles($('detailContent')))}
 const historicStoryTitles={'HKI-033':'搬不走的石棺','HKI-034':'穿軍服的身影'};
 function historicStories(ss){if(ss.length===1)return `<p>${esc(ss[0].brief)}</p><button class="hist-read" data-i="0">Read More　›</button>`;return `<div class="historic-stories">${ss.map((s,i)=>`<article class="historic-story-card ${s.photo?'has-photo':''}">${s.photo?`<img class="historic-story-photo" src="${esc(s.photo)}" alt="${esc(s.name)} 地點參考照片" title="地點參考照片，非事件影像">`:''}<div class="historic-story-text"><h3>${esc(historicStoryTitles[s.id]||'故事 '+(i+1))}</h3><p>${esc(s.brief)}</p></div><button class="hist-read" data-i="${i}">Read More ›</button></article>`).join('')}</div>`;}
 function fitHistoricMini(shape,id){if(!miniMap)return;miniMap.invalidateSize({pan:false,debounceMoveend:true});miniMap.fitBounds(shape.getBounds(),{padding:id==='LOC-013'?[65,65]:[23,23],maxZoom:id==='LOC-013'?19:18,animate:false});if(id==='LOC-013'){const w=miniMap.getSize().x, b=shape.getBounds(),a=miniMap.latLngToContainerPoint(b.getNorthWest()),z=miniMap.latLngToContainerPoint(b.getSouthEast());const ratio=w*.48/Math.max(1,z.x-a.x);miniMap.setView(b.getCenter(),Math.min(19,miniMap.getZoom()+Math.log2(ratio)),{animate:false});}}
