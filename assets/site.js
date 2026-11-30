@@ -82,7 +82,7 @@ for(const base of baseMaps){
   }
  });
 }
-// Default HKMS vector rendering, with the raster layer retained as a loading/error fallback.
+// Default HKMS vector rendering; keep the raster layer invisible unless vector loading fails.
 // Keep all Leaflet positions, overlays and three mutually exclusive user-facing base choices.
 const vectorRoot='https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/vt/';
 const vectorStyleURL=vectorRoot+'basemap/WGS84/resources/styles/root.json';
@@ -233,13 +233,13 @@ function stopVector(){
 }
 function vectorFallback(token,message){
  if(!vectorWanted||token!==vectorToken)return;
- stopVector();baseSelect.value='hkms';if(baseSource)baseSource.textContent='底圖：HKMS（點陣備援）';
+ stopVector();basePane.style.opacity='1';baseSelect.value='hkms';if(baseSource)baseSource.textContent='底圖：HKMS（點陣備援）';
  baseMessage(message+'，已使用 HKMS 點陣備援底圖。');
 }
 async function showVector(){
- stopVector();switchBase('hkms');vectorWanted=true;const token=++vectorToken;
+ stopVector();basePane.style.opacity='0';switchBase('hkms');vectorWanted=true;const token=++vectorToken;
  baseSelect.value='hkms';if(baseSource)baseSource.textContent='底圖：HKMS 矢量';
- baseMessage('載入矢量底圖中… 原 HKMS 底圖仍可使用。');
+ baseMessage('載入 HKMS 矢量底圖中…');
  vectorTimer=setTimeout(()=>vectorFallback(token,'矢量底圖載入逾時'),25000);
  try{
   const [,result]=await Promise.all([loadVectorLibraries(),makeHKMSVectorStyle()]);
@@ -263,7 +263,7 @@ async function showVector(){
 baseSelect.onchange=event=>{
  const choice=event.target.value;
  if(choice==='hkms')showVector();
- else{stopVector();switchBase(choice);}
+ else{stopVector();basePane.style.opacity='1';switchBase(choice);}
 };
 
 
