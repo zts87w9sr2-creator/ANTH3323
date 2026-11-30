@@ -84,6 +84,195 @@ for(const base of baseMaps){
 baseSelect.onchange=event=>switchBase(event.target.value);
 switchBase('hkms');
 
+// HKMS_VECTOR_EXPERIMENT: optional vector rendering above the unchanged raster base.
+// Keep all Leaflet positions, zoom, overlays and original three base choices intact.
+const vectorRoot='https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/vt/';
+const vectorStyleURL=vectorRoot+'basemap/WGS84/resources/styles/root.json';
+const labelStyleURL=vectorRoot+'label/hk/tc/WGS84/resources/styles/root.json';
+const vectorPane=map.createPane('hkmsVectorPane');
+vectorPane.style.zIndex='201';
+vectorPane.style.pointerEvents='none';
+vectorPane.style.visibility='hidden';
+baseSelect.add(new Option('HKMS（自訂矢量・測試）','hkms-vector'));
+let vectorLayer=null,vectorToken=0,vectorWanted=false,vectorLibraries=null,vectorTimer=null;
+const palette={
+ water:'#141F2B',land:'#303B34',building:'#48534B',major:'#A3977E',
+ minor:'#69746B',label:'#E5DFD1',edge:'#526157',halo:'#202B29',park:'#3C4D3E'
+};
+function absoluteHKMS(value,styleURL){
+ return new URL(value,styleURL).href.replace(/%7B/gi,'{').replace(/%7D/gi,'}')
+ .replace('https://mapapi.geodata.gov.hk/','https://mapapi.hkmapservice.gov.hk/');
+}
+function getVectorJSON(url){
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+ return fetch(url,{signal:controller.signal,credentials:'omit'}).then(r=>{
+  if(!r.ok)throw new Error('HTTP '+r.status);return r.json();
+ }).finally(()=>clearTimeout(timeout));
+}
+function fixSources(style,url,prefix){
+ const out={};for(const [key,source] of Object.entries(style.sources||{})){
+  const s={...source};
+  if(s.type==='vector'){
+   const root=s.url?absoluteHKMS(s.url,url):absoluteHKMS('../../',url);
+   if(s.tiles)s.tiles=s.tiles.map(t=>absoluteHKMS(t,url));
+   else s.tiles=[root.replace(/\/?$/,'/')+'tile/{z}/{y}/{x}.pbf'];
+   delete s.url;
+  }
+  out[prefix+key]=s;
+ }
+ return out;
+}
+function recolourHKMS(style){
+ const water=new Set(['#CCEDFF','#CCECFF','#A0E8FF','#BEE8FF','#9CCBEC','#BBD4EE']);
+ const elevations=['#F3F5E6','#EDF0DF','#E7EBD5','#E1E6CC','#DEE3C5','#D8DEBF','#D2D9B6','#CBD4AE','#C7D1A7'];
+ const elevationPalette=['#303B34','#344037','#37443A','#3A473D','#3D4A40','#404D43','#435046','#465349','#49564C'];
+ const building=new Set(['#C8CDE1','#DEE3F5','#D2D7EB','#EBEBEB','#E2E3E4']);
+ const park=new Set(['#CEE3C1','#C4D9AD','#E2F7D5','#C4D9A3','#D9E0C8']);
+ const major=new Set(['#FFE1A9','#FED591','#FFD37F','#FEE9CA','#FFBE00','#FFB012']);
+ const road=/road|tsptline|pednbike|runway/i;
+ const buildingLayer=/building|bldgpoly/i;
+ for(const l of style.layers||[]){
+  const p=l.paint||(l.paint={}),id=l.id||'',f=p['fill-color'],line=p['line-color'];
+  if(l.type==='fill'){
+   if(f&&f!=='rgba(240,240,240,0)'){
+    if(water.has(f))p['fill-color']=palette.water;
+    else if(major.has(f))p['fill-color']=palette.major;
+    else if(road.test(id))p['fill-color']=palette.minor;
+    else if(buildingLayer.test(id)||building.has(f))p['fill-color']=palette.building;
+    else if(elevations.includes(f))p['fill-color']=elevationPalette[elevations.indexOf(f)];
+    else if(park.has(f))p['fill-color']=palette.park;
+    else if(f==='#9D2133')p['fill-color']='#9C6763';
+    else p['fill-color']=palette.land;
+   }
+   if(p['fill-outline-color'])p['fill-outline-color']=palette.edge;
+   // Original sprites are light-coloured hatching; remove pattern-only detail
+   // rather than painting the entire polygon repeatedly.
+   if(p['fill-pattern']){if(f)delete p['fill-pattern'];else l.layout={...l.layout,visibility:'none'};}
+  }
+  if(l.type==='line'&&line){
+   if(major.has(line))p['line-color']=palette.major;
+   else if(/hydro|hydr|seawall/i.test(id))p['line-color']='#527485';
+   else if(/contour|elevline/i.test(id))p['line-color']='#626F5F';
+   else if(road.test(id))p['line-color']=line==='#FFFFFF'?palette.minor:'#515B51';
+   else p['line-color']=palette.edge;
+  }
+  if(l.type==='symbol'){
+   if(l.layout?.['text-field']){
+    p['text-color']=palette.label;p['text-halo-color']=palette.halo;
+    p['text-halo-width']=1.25;
+   }
+   if(p['icon-color'])p['icon-color']='#9FAF9E';
+  }
+ }
+ return style;
+}
+async function makeHKMSVectorStyle(){
+ const style=recolourHKMS(await getVectorJSON(vectorStyleURL));
+ if(style.version!==8||!style.layers?.length)throw new Error('Unexpected HKMS style');
+ style.sources=fixSources(style,vectorStyleURL,'');
+ if(style.glyphs)style.glyphs=absoluteHKMS(style.glyphs,vectorStyleURL);
+ if(typeof style.sprite==='string')style.sprite=absoluteHKMS(style.sprite,vectorStyleURL);
+ style.layers.unshift({id:'haunt-water-background',type:'background',paint:{'background-color':palette.water}});
+ let labelsOK=false;
+ try{
+  const label=await getVectorJSON(labelStyleURL);
+  const labelLayers=(label.layers||[]).filter(l=>l.type==='symbol'&&l.source&&label.sources?.[l.source]);
+  if(!labelLayers.length)throw new Error('No label layers');
+  Object.assign(style.sources,fixSources(label,labelStyleURL,'label-'));
+  // Keep all existing geographical text. Suppress only explicitly named
+  // commercial classes, never ambiguous coded groups.
+  for(const l of labelLayers){
+   const id=l.id||'';
+   if(/restaurant|convenience.?store|supermarket|fast.?food|shopping.?centre|shopping.?mall|餐廳|便利店|超級市場|商場/i.test(id)&&!/religio|temple|church|heritage|文化|宗教/i.test(id))continue;
+   l.id='label-'+id;l.source='label-'+l.source;
+   l.paint={...l.paint};
+   if(l.layout?.['text-field']){
+    l.paint['text-color']=palette.label;l.paint['text-halo-color']=palette.halo;
+    l.paint['text-halo-width']=1.25;
+   }
+   // Preserve label sprite icons only when their original static sprite name
+   // can be namespaced safely; leave all text and filter definitions intact.
+   const icon=l.layout?.['icon-image'];
+   if(icon){
+    l.layout={...l.layout};
+    if(typeof label.sprite==='string'&&typeof icon==='string'&&!icon.includes('{'))l.layout['icon-image']='labels:'+icon;
+    else {delete l.layout['icon-image'];if(!l.layout['text-field'])continue;}
+   }
+   style.layers.push(l);
+  }
+  if(typeof label.sprite==='string'){
+   const base=typeof style.sprite==='string'?style.sprite:null;
+   const other=absoluteHKMS(label.sprite,labelStyleURL);
+   if(base&&base!==other)style.sprite=[{id:'default',url:base},{id:'labels',url:other}];
+   else if(!base)style.sprite=[{id:'labels',url:other}];
+   else for(const l of style.layers)if(l.id.startsWith('label-')&&typeof l.layout?.['icon-image']==='string')l.layout['icon-image']=l.layout['icon-image'].replace(/^labels:/,'');
+  }
+  if(label.glyphs)style.glyphs=absoluteHKMS(label.glyphs,labelStyleURL);
+  labelsOK=true;
+ }catch(err){console.warn('HKMS label style unavailable',err);}
+ return {style,labelsOK};
+}
+function vectorScript(src){
+ return new Promise((resolve,reject)=>{
+  const script=document.createElement('script');script.src=src;script.async=true;
+  script.onload=resolve;script.onerror=()=>reject(new Error('Library unavailable: '+src));
+  document.head.appendChild(script);
+ });
+}
+function loadVectorLibraries(){
+ if(!vectorLibraries)vectorLibraries=(async()=>{
+  const link=document.createElement('link');link.rel='stylesheet';
+  link.href='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css';document.head.appendChild(link);
+  if(!window.maplibregl)await vectorScript('https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js');
+  if(!L.maplibreGL)await vectorScript('https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js');
+  if(!L.maplibreGL)throw new Error('Leaflet vector adapter unavailable');
+ })().catch(err=>{vectorLibraries=null;throw err;});
+ return vectorLibraries;
+}
+function stopVector(){
+ vectorWanted=false;vectorToken++;clearTimeout(vectorTimer);
+ vectorPane.style.visibility='hidden';
+ if(vectorLayer){try{map.removeLayer(vectorLayer);}catch(err){console.warn(err);}vectorLayer=null;}
+}
+function vectorFallback(token,message){
+ if(!vectorWanted||token!==vectorToken)return;
+ stopVector();baseSelect.value='hkms';if(baseSource)baseSource.textContent='底圖：HKMS';
+ baseMessage(message+'，已保留 HKMS 原底圖。');
+}
+async function showVector(){
+ stopVector();switchBase('hkms');vectorWanted=true;const token=++vectorToken;
+ baseSelect.value='hkms-vector';if(baseSource)baseSource.textContent='底圖：HKMS 自訂矢量';
+ baseMessage('載入矢量底圖中… 原 HKMS 底圖仍可使用。');
+ vectorTimer=setTimeout(()=>vectorFallback(token,'矢量底圖載入逾時'),25000);
+ try{
+  const [,result]=await Promise.all([loadVectorLibraries(),makeHKMSVectorStyle()]);
+  if(!vectorWanted||token!==vectorToken)return;
+  vectorLayer=L.maplibreGL({style:result.style,pane:'hkmsVectorPane',interactive:false,attributionControl:false}).addTo(map);
+  const gl=vectorLayer.getMaplibreMap();
+  let ready=false,tileErrors=0;
+  gl.on('error',e=>{
+   console.warn('HKMS vector',e.error||e);
+   if(e.tile||e.sourceId)tileErrors++;
+   if(!ready&&tileErrors>=4)vectorFallback(token,'矢量圖磚未能載入');
+  });
+  gl.once('load',()=>{
+   if(!vectorWanted||token!==vectorToken)return;
+   if(tileErrors>=4){vectorFallback(token,'矢量圖磚未能載入');return;}
+   ready=true;clearTimeout(vectorTimer);vectorPane.style.visibility='visible';
+   baseMessage(result.labelsOK?'':'矢量底圖已載入；地名服務暫未能載入。');
+  });
+ }catch(err){console.warn(err);vectorFallback(token,'矢量底圖暫不可用');}
+}
+baseSelect.onchange=event=>{
+ const choice=event.target.value;
+ if(choice==='hkms-vector')showVector();
+ else{
+  const wasVector=vectorWanted;stopVector();switchBase(choice);
+  if(wasVector&&choice==='hkms'){baseSelect.value='hkms';if(baseSource)baseSource.textContent='底圖：HKMS';baseMessage();}
+ }
+};
+
+
 const historyDefs=[{id:'1927',label:'1927 香港歷史地圖',image:'data/1927HongKongHistoricalMap_3.png',bounds:[[22.06644608625031,113.6848600722476],[22.68280804256718,114.57281615662785]]},{id:'1957',label:'1957 香港歷史地圖',image:'data/1957HongKongHistoricalMap_1.png',bounds:[[22.102810397209673,113.78266691526161],[22.645067667286575,114.54149823630382]]},{id:'1960',label:'1960–1964 歷史地圖',tile:'https://hkgeotiles.com/api/tiles/dataset/mbtiles-t600-t1200-1960-1964/{z}/{x}/{y}.png'},{id:'1976',label:'1976 航空照片',tile:'https://hkgeotiles.com/api/tiles/dataset/mbtiles-dop1000-1976/{z}/{x}/{y}.png'}];
 for(const [i,h] of historyDefs.entries()){h.pane=map.createPane('historic'+h.id);h.pane.style.zIndex=410+i;h.pane.style.pointerEvents='none';h.opacity=.75;h.layer=h.image?L.imageOverlay(h.image,h.bounds,{pane:'historic'+h.id,opacity:h.opacity,interactive:false,attribution:h.id+' 歷史地圖（QGIS 匯出）'}):L.tileLayer(h.tile,{pane:'historic'+h.id,opacity:h.opacity,maxZoom:19,maxNativeZoom:18,attribution:'<a href="https://hkgeotiles.com/">HKGeoTiles</a>'});h.layer.on('tileerror error',()=>{if(map.hasLayer(h.layer))$('compareHint').textContent=h.id+' 圖層部分資源未能載入，請檢查網絡或來源。'});}
 const shapeStyles={'LOC-013':{color:'#a52d35',fillColor:'#a52d35',fillOpacity:.30,weight:4,opacity:1,className:'historic-shape murray-shape'},'LOC-042':{color:'#e19a0c',fillColor:'#c18a19',fillOpacity:.34,weight:6,opacity:1,dashArray:'10 6',className:'historic-shape tamar-shape'},'LOC-033':{color:'#943ba9',fillColor:'#943ba9',fillOpacity:.28,weight:4,opacity:1,dashArray:'10 6',className:'historic-shape'}};
