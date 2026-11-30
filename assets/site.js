@@ -28,24 +28,61 @@ function enableMacPinch(m){
  el.addEventListener('gesturestart',start,{passive:false});el.addEventListener('gesturechange',change,{passive:false});el.addEventListener('gestureend',end,{passive:false});m.on('unload',()=>{if(frame)cancelAnimationFrame(frame);el.removeEventListener('gesturestart',start);el.removeEventListener('gesturechange',change);el.removeEventListener('gestureend',end);});
 }
 enableMacPinch(map);
-const base=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,maxNativeZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}).addTo(map);
-
-// V4: optional CARTO layer. Set this to the project's browser basemap key for public deployment.
+const osmCredit='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
+const hkmsCredit='<a class="hkms-credit" href="https://api.portal.hkmapservice.gov.hk/disclaimer"><img src="https://api.hkmapservice.gov.hk/mapapi/landsdlogo.jpg" alt="" width="20" height="20"> Map from Lands Department</a>';
 const CARTO_PROJECT_KEY='cb1_5hmz_1_c2f3c199fb17deb0419e824c';
-const cartoKey=CARTO_PROJECT_KEY;let positron=null, baseChoice='osm', cartoErrors=0;
-function baseMessage(message=''){const el=$('baseStatus');el.textContent=message;el.hidden=!message;}
-function switchBase(choice){
- if(choice==='positron'&&!cartoKey){$('basemapChoice').value='osm';baseMessage('簡約底圖暫不可用，仍顯示 OSM。');return false;}
- if(choice==='positron'){
-  if(positron)map.removeLayer(positron);
-  cartoErrors=0;
-  positron=L.tileLayer('https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?key='+encodeURIComponent(cartoKey),{maxZoom:19,maxNativeZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'});
-  positron.on('tileerror',()=>{if(baseChoice==='positron'&&++cartoErrors>=3){switchBase('osm');baseMessage(location.protocol==='file:'||['localhost','127.0.0.1'].includes(location.hostname)?'簡約底圖未能載入（本機預覽可能不符合 CARTO 網域授權），已返回 OSM。':'簡約底圖暫未能載入，已返回 OSM。')}});
-  baseChoice='positron';positron.addTo(map);map.removeLayer(base);
- }else{baseChoice='osm';if(!map.hasLayer(base))base.addTo(map);if(positron&&map.hasLayer(positron))map.removeLayer(positron);}
- $('basemapChoice').value=baseChoice;baseMessage();return true;
+const baseMaps=[
+ {id:'hkms', label:'HKMS（預設）', source:'HKMS', layer:L.tileLayer(
+  'https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/{z}/{x}/{y}.png',
+  {maxZoom:19,minNativeZoom:10,maxNativeZoom:20,noWrap:true,attribution:hkmsCredit}
+ )},
+ {id:'osm', label:'OpenStreetMap', source:'OpenStreetMap', layer:L.tileLayer(
+  'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  {maxZoom:19,maxNativeZoom:19,attribution:osmCredit}
+ )},
+ {id:'positron', label:'CARTO Positron（淺灰）', source:'CARTO Positron', layer:L.tileLayer(
+  'https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?key='+encodeURIComponent(CARTO_PROJECT_KEY),
+  {maxZoom:19,maxNativeZoom:19,attribution:osmCredit+' &copy; <a href="https://carto.com/attribution/">CARTO</a>'}
+ )}
+];
+const baseSelect=$('basemapChoice');
+const basePane=map.getPane('tilePane');
+const baseSource=document.querySelector('#historicLinks + .hint');
+baseSelect.replaceChildren(...baseMaps.map(({id,label})=>new Option(label,id)));
+let activeBase;
+function baseMessage(message=''){
+ const status=$('baseStatus');
+ status.textContent=message;
+ status.hidden=!message;
 }
-$('basemapChoice').onchange=e=>switchBase(e.target.value);
+function switchBase(id){
+ const next=baseMaps.find(base=>base.id===id);
+ if(!next || next===activeBase)return;
+ if(activeBase)map.removeLayer(activeBase.layer);
+ activeBase=next;
+ basePane.dataset.basemap=id;
+ baseSelect.value=id;
+ if(baseSource)baseSource.textContent='底圖：'+next.source;
+ baseMessage();
+ next.layer.addTo(map);
+}
+for(const base of baseMaps){
+ let failed=0, loaded=0;
+ base.layer.on('loading',()=>{failed=0;loaded=0;});
+ base.layer.on('tileerror',()=>{failed++;});
+ base.layer.on('tileload',()=>{loaded++;});
+ base.layer.on('load',()=>{
+  if(activeBase!==base)return;
+  if(failed && !loaded && base.id==='positron'){
+   switchBase('osm');
+   baseMessage('CARTO 底圖未能載入（預覽網址可能未獲授權），已返回 OSM。');
+  }else{
+   baseMessage(failed && !loaded ? base.source+' 底圖未能載入，請嘗試切換底圖。' : '');
+  }
+ });
+}
+baseSelect.onchange=event=>switchBase(event.target.value);
+switchBase('hkms');
 
 const historyDefs=[{id:'1927',label:'1927 香港歷史地圖',image:'data/1927HongKongHistoricalMap_3.png',bounds:[[22.06644608625031,113.6848600722476],[22.68280804256718,114.57281615662785]]},{id:'1957',label:'1957 香港歷史地圖',image:'data/1957HongKongHistoricalMap_1.png',bounds:[[22.102810397209673,113.78266691526161],[22.645067667286575,114.54149823630382]]},{id:'1960',label:'1960–1964 歷史地圖',tile:'https://hkgeotiles.com/api/tiles/dataset/mbtiles-t600-t1200-1960-1964/{z}/{x}/{y}.png'},{id:'1976',label:'1976 航空照片',tile:'https://hkgeotiles.com/api/tiles/dataset/mbtiles-dop1000-1976/{z}/{x}/{y}.png'}];
 for(const [i,h] of historyDefs.entries()){h.pane=map.createPane('historic'+h.id);h.pane.style.zIndex=410+i;h.pane.style.pointerEvents='none';h.opacity=.75;h.layer=h.image?L.imageOverlay(h.image,h.bounds,{pane:'historic'+h.id,opacity:h.opacity,interactive:false,attribution:h.id+' 歷史地圖（QGIS 匯出）'}):L.tileLayer(h.tile,{pane:'historic'+h.id,opacity:h.opacity,maxZoom:19,maxNativeZoom:18,attribution:'<a href="https://hkgeotiles.com/">HKGeoTiles</a>'});h.layer.on('tileerror error',()=>{if(map.hasLayer(h.layer))$('compareHint').textContent=h.id+' 圖層部分資源未能載入，請檢查網絡或來源。'});}
