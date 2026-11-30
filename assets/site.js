@@ -15,7 +15,8 @@ function returnFromAnalysis(){if(!analysisReturn)return;const state=analysisRetu
 const popupVariants={"LOC-023": 1, "LOC-020": 2, "LOC-036": 3, "LOC-040": 1, "LOC-018": 2, "LOC-029": 3, "LOC-035": 1, "LOC-012": 2, "LOC-017": 3, "LOC-009": 1, "LOC-028": 2, "LOC-030": 3, "LOC-008": 1, "LOC-016": 2, "LOC-041": 3, "LOC-033": 1, "LOC-024": 2, "LOC-006": 3, "LOC-026": 1, "LOC-022": 2, "LOC-013": 3, "LOC-001": 1, "LOC-014": 2, "LOC-021": 3, "LOC-037": 1, "LOC-038": 2, "LOC-025": 3, "LOC-032": 1, "LOC-003": 2, "LOC-007": 3, "LOC-042": 1, "LOC-019": 2, "LOC-005": 3};
 const iconNames={'LOC-001':'high','LOC-013':'murray','LOC-036':'murray','LOC-033':'wahfu'};
 const pointFeatures=[...places.values()].filter(f=>f.geometry?.type==='Point');
-const extent=L.latLngBounds([[22.178,114.106],[22.330,114.262]]);
+// Screenshot-inspired overview: Hong Kong Island, southern Kowloon and northern Lamma.
+const extent=L.latLngBounds([[22.196,114.105],[22.329,114.265]]);
 const map=L.map('map',{minZoom:9,maxZoom:19,zoomSnap:.1,zoomDelta:.5,wheelDebounceTime:20,wheelPxPerZoomLevel:95,touchZoom:true,zoomControl:false,attributionControl:true}); L.control.zoom({position:'topleft'}).addTo(map);map.attributionControl.setPrefix('<a href="https://leafletjs.com/">Leaflet</a>');
 // Safari desktop trackpad pinch: native GestureEvent, not a browser page zoom.
 function enableMacPinch(m){
@@ -32,15 +33,15 @@ const osmCredit='&copy; <a href="https://www.openstreetmap.org/copyright">OpenSt
 const hkmsCredit='<a class="hkms-credit" href="https://api.portal.hkmapservice.gov.hk/disclaimer"><img src="https://api.hkmapservice.gov.hk/mapapi/landsdlogo.jpg" alt="" width="20" height="20"> Map from Lands Department</a>';
 const CARTO_PROJECT_KEY='cb1_5hmz_1_c2f3c199fb17deb0419e824c';
 const baseMaps=[
- {id:'hkms', label:'HKMS（預設）', source:'HKMS', layer:L.tileLayer(
+ {id:'hkms', label:'HKMS 矢量（預設）', source:'HKMS', layer:L.tileLayer(
   'https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/{z}/{x}/{y}.png',
   {maxZoom:19,minNativeZoom:10,maxNativeZoom:20,noWrap:true,attribution:hkmsCredit}
  )},
- {id:'osm', label:'OpenStreetMap', source:'OpenStreetMap', layer:L.tileLayer(
+ {id:'osm', label:'OSM（OpenStreetMap）', source:'OpenStreetMap', layer:L.tileLayer(
   'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   {maxZoom:19,maxNativeZoom:19,attribution:osmCredit}
  )},
- {id:'positron', label:'CARTO Positron（淺灰）', source:'CARTO Positron', layer:L.tileLayer(
+ {id:'positron', label:'CARTO（Positron）', source:'CARTO Positron', layer:L.tileLayer(
   'https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?key='+encodeURIComponent(CARTO_PROJECT_KEY),
   {maxZoom:19,maxNativeZoom:19,attribution:osmCredit+' &copy; <a href="https://carto.com/attribution/">CARTO</a>'}
  )}
@@ -76,16 +77,13 @@ for(const base of baseMaps){
   if(failed && !loaded && base.id==='positron'){
    switchBase('osm');
    baseMessage('CARTO 底圖未能載入（預覽網址可能未獲授權），已返回 OSM。');
-  }else if(base.id==='hkms'){
-   baseMessage(failed && !loaded ? base.source+' 底圖未能載入，請嘗試切換底圖。' : '');
+  }else if(base.id==='hkms'&&!vectorWanted&&failed&&!loaded){
+   baseMessage('HKMS 備援底圖未能載入，請嘗試切換底圖。');
   }
  });
 }
-baseSelect.onchange=event=>switchBase(event.target.value);
-switchBase('hkms');
-
-// HKMS_VECTOR_EXPERIMENT: optional vector rendering above the unchanged raster base.
-// Keep all Leaflet positions, zoom, overlays and original three base choices intact.
+// Default HKMS vector rendering, with the raster layer retained as a loading/error fallback.
+// Keep all Leaflet positions, overlays and three mutually exclusive user-facing base choices.
 const vectorRoot='https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/vt/';
 const vectorStyleURL=vectorRoot+'basemap/WGS84/resources/styles/root.json';
 const labelStyleURL=vectorRoot+'label/hk/tc/WGS84/resources/styles/root.json';
@@ -93,7 +91,6 @@ const vectorPane=map.createPane('hkmsVectorPane');
 vectorPane.style.zIndex='201';
 vectorPane.style.pointerEvents='none';
 vectorPane.style.visibility='hidden';
-baseSelect.add(new Option('HKMS（自訂矢量・測試）','hkms-vector'));
 let vectorLayer=null,vectorToken=0,vectorWanted=false,vectorLibraries=null,vectorTimer=null;
 const palette={
  water:'#141F2B',land:'#303B34',building:'#48534B',major:'#A3977E',
@@ -236,12 +233,12 @@ function stopVector(){
 }
 function vectorFallback(token,message){
  if(!vectorWanted||token!==vectorToken)return;
- stopVector();baseSelect.value='hkms';if(baseSource)baseSource.textContent='底圖：HKMS';
- baseMessage(message+'，已保留 HKMS 原底圖。');
+ stopVector();baseSelect.value='hkms';if(baseSource)baseSource.textContent='底圖：HKMS（點陣備援）';
+ baseMessage(message+'，已使用 HKMS 點陣備援底圖。');
 }
 async function showVector(){
  stopVector();switchBase('hkms');vectorWanted=true;const token=++vectorToken;
- baseSelect.value='hkms-vector';if(baseSource)baseSource.textContent='底圖：HKMS 自訂矢量';
+ baseSelect.value='hkms';if(baseSource)baseSource.textContent='底圖：HKMS 矢量';
  baseMessage('載入矢量底圖中… 原 HKMS 底圖仍可使用。');
  vectorTimer=setTimeout(()=>vectorFallback(token,'矢量底圖載入逾時'),25000);
  try{
@@ -265,11 +262,8 @@ async function showVector(){
 }
 baseSelect.onchange=event=>{
  const choice=event.target.value;
- if(choice==='hkms-vector')showVector();
- else{
-  const wasVector=vectorWanted;stopVector();switchBase(choice);
-  if(wasVector&&choice==='hkms'){baseSelect.value='hkms';if(baseSource)baseSource.textContent='底圖：HKMS';baseMessage();}
- }
+ if(choice==='hkms')showVector();
+ else{stopVector();switchBase(choice);}
 };
 
 
@@ -308,6 +302,7 @@ map.on('zoomend moveend resize',queuePinLayout);clusters.on('animationend spider
 
 function precision(id,s){return places.get(id)?.properties.precision_short||shapeMap.get(id)?.feature?.properties?.precision_short||s.precision||'Unknown'}
 function resetView(){map.fitBounds(extent,{padding:[0,0],maxZoom:15,animate:false});}resetView();
+showVector();
 const markerDimensions={"high": [50, 64, 25, 61], "murray": [50, 64, 25, 61], "wahfu": [50, 64, 25, 61], "skull": [34, 43, 17, 40]};
 function makeIcon(id){const name=iconNames[id]||'skull',d=markerDimensions[name];return L.icon({iconUrl:'assets/'+name+'.png',iconSize:d.slice(0,2),iconAnchor:d.slice(2),className:'ghost-icon'});}
 function makeFeature(f){const id=f.properties.place_id,p=f.geometry.coordinates,latlng=[p[1],p[0]];let layer;if(mode==='ghost')layer=L.marker(latlng,{icon:makeIcon(id),pane:iconNames[id]?'landmarkPins':'markerPane',zIndexOffset:iconNames[id]?1000:0,title:f.properties.name_zh,alt:f.properties.name_zh});else layer=L.circleMarker(latlng,{bubblingMouseEvents:false,radius:10,color:'#d9cba8',weight:1.1,fillOpacity:1,fillColor:themeColors[themePlaces.get(id)?.primary_theme]||'#b3a587'});layer.on('click',()=>showPlace(id,layer.getLatLng(),null,false));return layer;}
