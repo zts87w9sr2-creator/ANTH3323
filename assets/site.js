@@ -76,7 +76,7 @@ for(const base of baseMaps){
   if(failed && !loaded && base.id==='positron'){
    switchBase('osm');
    baseMessage('CARTO 底圖未能載入（預覽網址可能未獲授權），已返回 OSM。');
-  }else{
+  }else if(base.id==='hkms'){
    baseMessage(failed && !loaded ? base.source+' 底圖未能載入，請嘗試切換底圖。' : '');
   }
  });
