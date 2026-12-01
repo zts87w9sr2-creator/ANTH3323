@@ -1153,7 +1153,11 @@ window.addEventListener(&#x27;resize&#x27;,resize);openPlace(&#x27;island&#x27;,
   const LEVELS = [
     { id:'huafu', number:'01', place:'華富邨', title:'華富邨舊事', period:'1982', embedded:'gm-source-huafu',
       aliases:/華富(?:邨|村)?|\bwah[\s-]*fu(?:[\s-]+estate)?\b/i, desc:'由士多出發，重訪舊日華富邨。' }
-    // ,{ id:'next', number:'02', place:'地點', title:'關卡名稱', period:'年代', src:'next.html', desc:'關卡簡介' }
+    // sameOrigin：關卡需要 localStorage 存檔時開啟（否則 sandbox 為不透明來源，localStorage 會拋錯）。
+    ,{ id:'murray', number:'02', place:'美利樓（中環原址）', title:'美利樓｜1963', period:'1963', src:'games/murray-1963.html',
+      sameOrigin:true,
+      aliases:/美利樓|\bmurray[\s-]*house\b/i, desc:'1963 年，差餉物業估價署的小職員，在美利樓的最後一個上班日。' }
+    // ,{ id:'next', number:'03', place:'地點', title:'關卡名稱', period:'年代', src:'next.html', desc:'關卡簡介' }
   ];
   const $ = id => document.getElementById(id);
   const nav = document.querySelector('.nav');
@@ -1289,7 +1293,8 @@ window.addEventListener(&#x27;resize&#x27;,resize);openPlace(&#x27;island&#x27;,
     setView('play');
     const frame = make('iframe', null, 'gm-frame');
     frame.title = level.title + ' · 穿越模式';
-    frame.setAttribute('sandbox', 'allow-scripts');
+    frame.setAttribute('sandbox', level.sameOrigin ? 'allow-scripts allow-same-origin allow-modals' : 'allow-scripts');
+    frame.setAttribute('allow', 'fullscreen; autoplay');
     try {
       if (level.embedded) {
         const bytes = Uint8Array.from(atob($(level.embedded).textContent.trim()), c => c.charCodeAt(0));
