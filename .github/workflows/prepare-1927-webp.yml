@@ -1,0 +1,43 @@
+name: Prepare lossless 1927 map
+on:
+  push:
+    branches: ['preview/1927-webp']
+    paths: ['.github/workflows/prepare-1927-webp.yml']
+permissions:
+  contents: write
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Convert and verify
+        run: |
+          echo '9195e261d3003d8c7897a3a765dcfdf6161ad9d4944642a6a1f7233804091dd7  data/1927HongKongHistoricalMap_3.png' | sha256sum -c -
+          python -m pip install Pillow
+          python - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          p=Path('data/1927HongKongHistoricalMap_3.png')
+          q=p.with_suffix('.webp')
+          with Image.open(p) as src:
+              src=src.convert('RGBA')
+              src.save(q, 'WEBP', lossless=True, quality=100, method=6, exact=True)
+              with Image.open(q) as dst:
+                  assert src.size == dst.size and src.tobytes() == dst.convert('RGBA').tobytes()
+          assert q.stat().st_size < 100*1024*1024, q.stat().st_size
+          for name in ['site.js','qgis-original.html']:
+              f=Path(name)
+              s=f.read_bytes()
+              assert b'1927HongKongHistoricalMap_3.png' in s
+              f.write_bytes(s.replace(b'1927HongKongHistoricalMap_3.png',b'1927HongKongHistoricalMap_3.webp'))
+          PY
+      - name: Commit preview only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/1927HongKongHistoricalMap_3.webp site.js qgis-original.html
+          git commit -m "Serve verified lossless 1927 historical map without LFS"
+          git push origin HEAD:preview/1927-webp
