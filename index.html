@@ -105,22 +105,79 @@ body.gm-stage #experience.gm-idle .gm-toolbar{opacity:0;pointer-events:none}
 body.gm-stage #experience .gm-toolbar:focus-within{opacity:1!important;pointer-events:auto!important}
 /* 全螢幕狀態提示 */
 #gm-fs-toggle[aria-pressed="true"]{background:#3a3324;border-color:#e0c287;color:#f6e7c4}
-</style></head>
-<body><div id="intro" hidden role="dialog" aria-label="港島冥勝進場畫面"><div class="intro-inner"><img src="assets/logo.webp" alt="港島冥勝 Haunt Kong Island"><div class="intro-sub">香港島 · 都市傳說與地方記憶</div><div class="intro-rule"><span></span></div></div><button id="skipIntro" type="button">略過進場 Skip ›</button></div><script>
+</style><style>
+  #hauntFilm { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; overflow:auto; background:#0b100f; color:#f0e2c6; }
+  #hauntFilm:not([open]) { display:none; }
+  #hauntFilm::backdrop { background:#0b100f; }
+  .haunt-film-cover { min-height:100%; display:grid; place-content:center; justify-items:center; gap:1.25rem; text-align:center; padding:4rem 1rem; box-sizing:border-box; background:radial-gradient(ellipse at center,#252c21,#0b100f 68%); }
+  .haunt-film-cover img { width:min(28rem,76vw); max-height:40svh; object-fit:contain; }
+  #hauntFilm button { cursor:pointer; padding:.7rem 1rem; color:#f0e2c6; background:#1b221d; border:1px solid #aa956e; font:inherit; }
+  #hauntFilm button:focus-visible { outline:2px solid #edc583; outline-offset:3px; }
+  #hauntFilmPlay { margin-top:.5rem; }
+  #hauntFilmSkip { position:absolute; z-index:1; top:max(1rem,env(safe-area-inset-top)); right:max(1rem,env(safe-area-inset-right)); }
+  #hauntFilmVideo { width:100%; height:100%; object-fit:contain; background:#000; }
+  #hauntFilm [hidden] { display:none!important; }
+  .haunt-film-credit { color:#bfb49d; font-size:.8rem; }
+  .haunt-film-credit a { color:inherit; text-decoration:underline; }
+</style>
+</head>
+<body>
+<dialog id="hauntFilm" aria-label="港島冥勝進場畫面">
+  <div id="hauntFilmCover" class="haunt-film-cover">
+    <img src="assets/logo.webp" alt="港島冥勝 Haunt Kong Island">
+    <div>香港島 · 都市傳說與地方記憶</div>
+    <button id="hauntFilmPlay" type="button" autofocus>播放過場（有聲）</button>
+    <small class="haunt-film-credit">配樂：<a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100048" target="_blank" rel="noopener">The Dread · Kevin MacLeod</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>（節錄及混音）</small>
+  </div>
+  <video id="hauntFilmVideo" hidden playsinline preload="none" aria-label="電梯進場短片">
+    <source src="haunt-elevator-the-dread.mp4" type="video/mp4">
+  </video>
+  <button id="hauntFilmSkip" type="button">略過，直接進入地圖 ›</button>
+</dialog>
+<script>
 (() => {
-  const intro = document.getElementById('intro');
-  const dismiss = () => { intro.hidden = true; };
-  document.getElementById('skipIntro').addEventListener('click', dismiss);
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  let seen = false;
-  try { seen = sessionStorage.getItem('haunt-kong-intro-seen') === '1'; } catch {}
-  if (seen) return;
-  intro.hidden = false;
-  try { sessionStorage.setItem('haunt-kong-intro-seen', '1'); } catch {}
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !intro.hidden) dismiss(); });
-  window.setTimeout(dismiss, 2200);
+  const film = document.getElementById('hauntFilm');
+  if (typeof film.showModal !== 'function' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const seenKey = 'haunt-kong-elevator-seen';
+  try { if (sessionStorage.getItem(seenKey) === '1') return; } catch {}
+
+  const video = document.getElementById('hauntFilmVideo');
+  const cover = document.getElementById('hauntFilmCover');
+  const skip = document.getElementById('hauntFilmSkip');
+  let loadTimeout;
+
+  function enterMap() {
+    clearTimeout(loadTimeout);
+    video.pause();
+    if (!film.open) return;
+    film.close();
+    try { sessionStorage.setItem(seenKey, '1'); } catch {}
+    const explore = document.querySelector('.nav [data-page="explore"]');
+    if (explore) explore.focus({preventScroll:true});
+  }
+
+  skip.addEventListener('click', enterMap);
+  film.addEventListener('cancel', event => {
+    event.preventDefault();
+    enterMap();
+  });
+  video.addEventListener('ended', enterMap);
+  video.addEventListener('error', enterMap);
+  video.querySelector('source').addEventListener('error', enterMap);
+  video.addEventListener('playing', () => clearTimeout(loadTimeout));
+  document.getElementById('hauntFilmPlay').addEventListener('click', () => {
+    cover.hidden = true;
+    video.hidden = false;
+    skip.focus({preventScroll:true});
+    loadTimeout = setTimeout(enterMap, 6500);
+    video.play().catch(enterMap);
+  });
+  film.showModal();
 })();
 </script>
+
 <nav aria-label="網站導覽" class="nav"><button data-page="explore" aria-current="page">探索冥勝 <small>Explore</small></button><button data-page="analysis">鬼故分析 <small>Analysis</small></button><button data-page="experience">遊戲模式 <small>Play</small></button><button data-page="about">關於計劃 <small>About</small></button></nav>
 <main><section id="explore" class="workspace"><aside id="searchPanel" aria-label="搜尋及篩選"><div class="panel-title"><div><h2>探索冥勝</h2><small>EXPLORE THE HAUNTS</small></div><button id="closeSearch" title="收合搜尋" aria-label="收合搜尋">‹‹</button></div><label class="search-label" for="query">搜尋故事或地點</label><input id="query" type="search" placeholder="例：高街、美利樓、日佔…" autocomplete="off"><details id="filters"><summary>分類與篩選 <span id="activeCount"></span></summary><div class="filterbody"><fieldset><legend>故事主題（可複選）</legend><div id="themes"></div></fieldset><label>行政區<select id="district"></select></label><label>故事年代／記載時段<select id="period"></select></label><label>定位精度<select id="precision"></select></label><button id="clear" class="minor">清除全部篩選</button></div></details><div class="result-header"><span>探索結果</span><span id="resultCount" aria-live="polite"></span></div><div id="results" tabindex="0"></div></aside>
 <div id="mapwrap"><div id="map" aria-label="港島鬼故事互動地圖"></div><button id="openSearch" class="mapbutton" hidden>⌕　探索冥勝 / Search　›</button><div id="viewControls"><button id="reset" class="mapbutton" title="返回港島全景" aria-label="返回港島全景"><span class="control-icon" aria-hidden="true">⌂</span> 返回全景</button><button id="fullMap" class="mapbutton" aria-pressed="false">⛶　全景模式</button></div><div id="swipeUI" hidden><input aria-label="古今比較分隔線" id="swipe" type="range" min="0" max="100" value="50"><span id="swipeLine"></span><span class="swipeLabel left">歷史</span><span class="swipeLabel right">現代</span></div></div>
