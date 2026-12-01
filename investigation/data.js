@@ -39,7 +39,7 @@ const NIGHTS = [
 /* ══════════════════════════ NIGHT 1 · 美利樓 ══════════════════════════ */
 {
   id:1, name:'美利樓', time:'從中環到赤柱：辦公室怪談背後的歷史變遷',
-  objective:'不同時間的美利樓所牽涉的鬼故內容有甚麼不同？',
+  objective:'不同時期的美利樓和美利大廈分別有甚麼傳聞？這些傳聞有甚麼相同之處？',
   fear:'戰爭、城市變遷、民間信仰',
   learning:'區分證據層級——不要把「有人說」當成「已證實」。',
   ghosts:['institution','war'], intrusions:4,
@@ -120,19 +120,22 @@ const NIGHTS = [
   ],
   textAnalysis:{
     words:[
-      {w:'法事',n:14,ctx:['遂向政府部門尋求許可在樓內做<span class="kw" data-kw="法事">法事</span>','其後有<span class="kw" data-kw="法事">法事</span>舉行，語氣各異']},
-      {w:'職員',n:11,ctx:['<span class="kw" data-kw="職員">職員</span>透露近來樓內常有異響','多名<span class="kw" data-kw="職員">職員</span>的說法被轉述']},
-      {w:'超渡',n:8,ctx:['僧人已到場<span class="kw" data-kw="超渡">超渡</span>','回顧文章使用 superstitious／<span class="kw" data-kw="超渡">超渡</span> 等詞']},
-      {w:'公帑',n:5,ctx:['文中一句：「據悉費用由<span class="kw" data-kw="公帑">公帑</span>支付。」','<span class="kw" data-kw="公帑">公帑支付</span>的說法只以「據當年報道」帶過']},
-      {w:'尋求許可',n:4,ctx:['<span class="kw" data-kw="尋求許可">尋求許可</span>延請僧人做法事']},
-      {w:'驅鬼',n:6,ctx:['並以<span class="kw" data-kw="驅鬼">驅鬼</span>儀式安撫人心']},
-      {w:'政府部門',n:3,ctx:['遂向<span class="kw" data-kw="政府部門">政府部門</span>反映']},
-      {w:'僧人',n:4,ctx:['<span class="kw" data-kw="僧人">僧人</span>已到場超渡']}
+      {w:'法事',n:16,ctx:['M02：差估署高級人員向華民政務司報告，最後聯絡香港佛教聯會，決定在5月19日進行<span class="kw" data-kw="法事">法事</span>。','M03：五十六位高僧誦經<span class="kw" data-kw="法事">超渡</span>，成嘉士親在靈前焚香跪拜。']},
+      {w:'職員',n:8,ctx:['M02：1963年差估署的<span class="kw" data-kw="職員">職員</span>及工人透露樓內經常鬼影幢幢。','M04：1974年運輸署<span class="kw" data-kw="職員">職員</span>日常上班殊感疑懼。']},
+      {w:'1963',n:5,ctx:['M01：今日美利樓不是<span class="kw" data-kw="1963">1963</span>年辦事處所在的現場。','M02：<span class="kw" data-kw="1963">1963</span>年差估署與 1974 運輸署可能是兩次不同的事件。']},
+      {w:'1974',n:5,ctx:['M02：網上資料常把美利樓與<span class="kw" data-kw="1974">1974</span>年美利大廈運輸署總部鬧鬼混為同一事故。','M04：這是<span class="kw" data-kw="1974">1974</span>年運輸署的事，不是同一地點。']},
+      {w:'打字機',n:3,ctx:['M02：傳聞<span class="kw" data-kw="打字機">打字機</span>無故凌空飛起的是美利大廈。','M05：六三年時官員被掌摑，<span class="kw" data-kw="打字機">打字機</span>又不翼而飛。']},
+      {w:'美利大廈',n:3,ctx:['M02：傳聞打字機凌空飛起的是<span class="kw" data-kw="美利大廈">美利大廈</span>，不是美利樓。','M04：<span class="kw" data-kw="美利大廈">美利大廈</span>運輸署新建總部最近傳聞有鬼魅出現。']},
+      {w:'超渡',n:3,ctx:['M04：佛聯高僧作法<span class="kw" data-kw="超渡">超渡</span>幽靈。','M05：舉行<span class="kw" data-kw="超渡">超渡</span>法事，祈求拆除工程順利。']},
+      {w:'政府部門',n:1,ctx:['M01：美利樓曾先後用作駐港英軍軍營和<span class="kw" data-kw="政府部門">政府部門</span>的辦事處。']},
+      {w:'客人',n:1,ctx:['M02：曾有「人」向餐廳員工講訂左檯，之後呢啲<span class="kw" data-kw="客人">客人</span>無端消失。']},
+      {w:'中邪',n:1,ctx:['M02：美利樓則是門無故有外力開關，又或者是<span class="kw" data-kw="中邪">中邪</span>的員工無故會暈倒。']},
+      {w:'1982年',n:1,ctx:['M01：大樓於<span class="kw" data-kw="1982年">1982年</span>拆卸，三千多件組件於1998年移遷至赤柱重組。']}
     ],
     clusters:[
-      {name:'儀式詞群',size:76,words:'超渡 · 驅鬼 · 法事 · 僧人',target:'法事'},
-      {name:'行政詞群',size:58,words:'政府部門 · 尋求許可 · 公帑 · 批准',target:'公帑'},
-      {name:'人物詞群',size:64,words:'職員 · 記者 · 讀者 · 管理層',target:'職員'}
+      {name:'儀式與法事',size:76,words:'法事 · 超渡 · 僧人 · 高僧',target:'法事'},
+      {name:'辦公室異聞',size:70,words:'打字機 · 美利大廈 · 中邪 · 客人',target:'打字機'},
+      {name:'時間與沿革',size:58,words:'1963 · 1974 · 1982年 · 政府部門',target:'1963'}
     ]
   },
   network:{
@@ -156,7 +159,7 @@ const NIGHTS = [
     }
   },
   report:[
-    {title:'不同時期的美利樓和美利大廈分別有甚麼傳聞？',note:'先讀 M01–M05，分清 1963 法事、1974 運輸署與 1982後 拆卸三組報道。',steps:[
+    {title:'不同時期的美利樓和美利大廈分別有甚麼傳聞？這些傳聞有甚麼相同之處？',note:'先讀 M01–M05，分清 1963 法事、1974 運輸署與 1982後 拆卸三組報道，再比較兩組傳聞都以「無人操控的辦公室異動」為共同模式。',steps:[
       {id:'n1n1',type:'network',desc:'連線「美利樓（原址）—職員—政府部門」，以及「1963 法事報道—法事」。'}
     ]},
     {title:'這些傳聞和美利樓的歷史背景有甚麼聯繫？',note:'對照 M01 沿革與 M06／M07 回憶；公帑與批准人查不到就標待查。',steps:[
@@ -260,18 +263,21 @@ docs:[
   ],
   textAnalysis:{
     words:[
-      {w:'鬼屋',n:18,ctx:['電影把建築稱作<span class="kw" data-kw="鬼屋">鬼屋</span>','保育文本中沒有出現「<span class="kw" data-kw="鬼屋">鬼屋</span>」一詞']},
-      {w:'恐怖',n:12,ctx:['詞語包括：<span class="kw" data-kw="恐怖">恐怖</span>、驚慄、靈異','<span class="kw" data-kw="恐怖">恐怖</span>氣氛由鏡頭與音效建構']},
-      {w:'靈異',n:11,ctx:['<span class="kw" data-kw="靈異">靈異</span>、鬧鬼、鬼屋','a vocabulary of <span class="kw" data-kw="靈異">supernatural</span> dread']},
-      {w:'建築價值',n:7,ctx:['保育論述聚焦<span class="kw" data-kw="建築價值">建築價值</span>、歷史意義','官方描述其<span class="kw" data-kw="建築價值">建築價值</span>與歷史']},
-      {w:'用途',n:6,ctx:['<span class="kw" data-kw="用途">門診用途</span>於 1971 年結束']},
-      {w:'社區',n:5,ctx:['歷史意義與<span class="kw" data-kw="社區">社區</span>記憶']},
-      {w:'空置',n:4,ctx:['其後建築<span class="kw" data-kw="空置">空置</span>']}
+      {w:'高街鬼屋',n:9,ctx:['H01：PTT 轉錄的標題是「不為人知的都市傳說：香港傳說之<span class="kw" data-kw="高街鬼屋">高街鬼屋</span>」。','H02：舊精神病院，即大名鼎鼎的「<span class="kw" data-kw="高街鬼屋">高街鬼屋</span>」，是鬧鬼勝地。']},
+      {w:'空置',n:5,ctx:['H01：1961 年病人轉往青山後，此處開始<span class="kw" data-kw="空置">空置</span>，鬧鬼之說盛傳。','H04：精神科發展重心轉移，大樓於1971年<span class="kw" data-kw="空置">空置</span>。']},
+      {w:'恐怖',n:3,ctx:['H01：病人被視為鬼一般，晚上又發出許多<span class="kw" data-kw="恐怖">恐怖</span>的怪聲。','H04：在制度史裡這是治療場所，不是<span class="kw" data-kw="恐怖">恐怖</span>場景。']},
+      {w:'靈異',n:3,ctx:['H02：將百年建築與<span class="kw" data-kw="靈異">靈異</span>故事相提並論，無須大驚小怪。','H02：著名<span class="kw" data-kw="靈異">靈異</span>片《大迷信》更在此取景。']},
+      {w:'2001',n:3,ctx:['H01：<span class="kw" data-kw="2001">2001</span> 年政府拆卸舊建築，重建西營盤社區綜合大樓。','H05：1971－<span class="kw" data-kw="2001">2001</span> 高街鬼屋：空置後民間頻傳秘聞。']},
+      {w:'社區',n:3,ctx:['H01：2001 年重建<span class="kw" data-kw="社區">社區</span>綜合大樓，2006 年啟用。','H04：由療養院式照料逐步發展為<span class="kw" data-kw="社區">社區</span>支援。']},
+      {w:'鬼叫',n:2,ctx:['H03：附近的人聽到有人叫和哭，好像傳到有<span class="kw" data-kw="鬼叫">鬼叫</span>。','H03：小組其後查訪，認為是外籍青年玩鬧與迷幻藥造成的聲音。']},
+      {w:'西營盤社區綜合大樓',n:2,ctx:['H01：2001 年重建<span class="kw" data-kw="西營盤社區綜合大樓">西營盤社區綜合大樓</span>，2006 年啟用。','H05：只保留花崗石立面以及 L 形遊廊。']},
+      {w:'能量球',n:1,ctx:['H03：有幾張即影即有相片拍到現在我們叫<span class="kw" data-kw="能量球">能量球</span>的物體。']},
+      {w:'轉錄',n:1,ctx:['H01：[<span class="kw" data-kw="轉錄">轉錄</span>]不為人知的都市傳說：香港傳說之高街鬼屋。']}
     ],
     clusters:[
-      {name:'電影詞群',size:88,words:'鬼屋 · 恐怖 · 驚慄 · 靈異 · 鬧鬼',target:'恐怖'},
-      {name:'保育詞群',size:54,words:'建築價值 · 歷史 · 社區 · 保育',target:'建築價值'},
-      {name:'官方詞群',size:47,words:'古蹟 · 建築價值 · 歷史 · 描述',target:'建築價值'}
+      {name:'媒介鬼故詞群',size:86,words:'高街鬼屋 · 恐怖 · 靈異 · 《大迷信》',target:'高街鬼屋'},
+      {name:'聲音與解釋',size:68,words:'鬼叫 · 能量球 · 空置 · 道友',target:'鬼叫'},
+      {name:'保育與重建',size:58,words:'2001 · 西營盤社區綜合大樓 · 社區 · 法定古蹟',target:'2001'}
     ]
   },
   network:{
@@ -295,7 +301,7 @@ docs:[
       {id:'before',label:'日佔前',group:'時間',x:0.47,y:0.10,n:0,ctx:'H03：戰前的原用途，行刑說法的年代背景。'},
       {id:'during',label:'日佔時期',group:'時間',x:0.47,y:0.24,n:0,ctx:'H03：日軍佔領時期，樓下傳出撞牆聲與行刑情景。'},
       {id:'after',label:'日佔後',group:'時間',x:0.47,y:0.38,n:0,ctx:'H04／H05：戰後接納 Mental Health 系統的轉折點。'},
-      {id:'y2001',label:'2001',group:'時間',x:0.47,y:0.52,n:0,ctx:'H02：2001 年《大迷信》取景與「鬼屋」稱號被傳播的關鍵年份。'},
+      {id:'y2001',label:'2001後',group:'時間',x:0.47,y:0.52,n:0,ctx:'H01／H05：2001 年拆卸舊建築、重建西營盤社區綜合大樓；鬼屋時期在此結束。'},
       /* ── 事件 ── */
       {id:'monument',label:'列為法定古蹟',group:'事件',x:0.67,y:0.10,n:0,ctx:'H02／H05：2015 年列為法定古蹟，保育文本取代鬼故事成為官方說法。'},
       {id:'vacant',label:'空置',group:'事件',x:0.67,y:0.24,n:4,ctx:'H02／H05：門診用途於 1971 年結束，其後空置。'},
@@ -311,7 +317,7 @@ docs:[
       {id:'wall',label:'撞牆聲',group:'鬼故',x:0.93,y:0.58,n:0,ctx:'H03：地牢傳出的撞牆聲，官方解釋為道友追龍。'},
       {id:'execution',label:'行刑情景',group:'鬼故',x:0.93,y:0.72,n:0,ctx:'H03：日軍行刑的說法，出現於靈異片與街坊回憶。'},
       {id:'energy',label:'能量球',group:'鬼故',x:0.93,y:0.86,n:0,ctx:'H01：鬼屋相關的靈異說法之一。'},
-      {id:'cry',label:'鬼叫',group:'鬼故',x:0.93,y:0.94,n:0,ctx:'H01：與「恐怖、驚慄」並列的詞群。'},
+      {id:'cry',label:'鬼叫',group:'鬼故',x:0.93,y:0.94,n:0,ctx:'H03：居民聽到叫喊與哭聲而聯想鬼叫；小組查訪後認為可從外籍青年玩鬧與迷幻藥解釋。'},
       {id:'priest',label:'無腳神父',group:'鬼故',x:0.93,y:0.98,n:0,ctx:'H01：街坊與恐怖在線流傳的具體鬼影形象。'}
     ],
     targets:{
@@ -418,18 +424,23 @@ docs:[
   },
   textAnalysis:{
     words:[
-      {w:'無主孤魂',n:16,ctx:['三個個案共通的詞：<span class="kw" data-kw="無主孤魂">無主孤魂</span>','沒有後人祭祀的死者，最容易變成<span class="kw" data-kw="無主孤魂">無主孤魂</span>']},
-      {w:'殖民',n:13,ctx:['<span class="kw" data-kw="殖民">殖民</span>、疫症、戰爭、遷葬']},
-      {w:'亂葬崗',n:11,ctx:['街坊提及「以前係<span class="kw" data-kw="亂葬崗">亂葬崗</span>」']},
-      {w:'疫症',n:9,ctx:['<span class="kw" data-kw="疫症">疫症</span>、病人被隔離與標籤']},
-      {w:'遷葬',n:8,ctx:['戰爭、<span class="kw" data-kw="遷葬">遷葬</span>、無主孤魂']},
-      {w:'禁忌',n:7,ctx:['<span class="kw" data-kw="禁忌">禁忌</span>、民俗畏懼']},
-      {w:'地名',n:6,ctx:['<span class="kw" data-kw="地名">華富一邨、華富二邨、瀑布灣、雞籠灣</span>']},
-      {w:'戰爭',n:10,ctx:['<span class="kw" data-kw="戰爭">戰爭</span>、集體死亡、臨時埋葬']}
+      {w:'華富邨',n:31,ctx:['W01：<span class="kw" data-kw="華富邨">華富邨</span>位於香港島南區的瀑布灣和雞籠灣，分（一）邨及（二）邨兩期。','W06：<span class="kw" data-kw="華富邨">華富邨</span>半世紀平民樂土，見證地貌與生活記憶的轉變。']},
+      {w:'瀑布灣',n:15,ctx:['W03：<span class="kw" data-kw="瀑布灣">瀑布灣</span>有水鬼？舊街坊細說與鬼同行的歲月。','W02：1981–82 剪報報道<span class="kw" data-kw="瀑布灣">瀑布灣</span>男屍。']},
+      {w:'亂葬崗',n:8,ctx:['W03：華富邨前身竟是<span class="kw" data-kw="亂葬崗">亂葬崗</span>！','W05：對照航拍後，只能說南面可能是墓地，不能概括全邨。']},
+      {w:'居民',n:3,ctx:['W01：最早的<span class="kw" data-kw="居民">居民</span>在1967年華富邨大部分地方仍在興建時已入住。','W06：開放式設計令<span class="kw" data-kw="居民">居民</span>更易相見，隔著天井聊天。']},
+      {w:'天井',n:2,ctx:['W06：雙塔式大廈中央有一個巨型<span class="kw" data-kw="天井">天井</span>。','W06：居民搬椅子到走廊欄杆旁，便能隔著<span class="kw" data-kw="天井">天井</span>聊天。']},
+      {w:'孤魂野鬼',n:1,ctx:['W03：有包紙是不寫名字的——「我猜那些就是要獻給<span class="kw" data-kw="孤魂野鬼">孤魂野鬼</span>。」']},
+      {w:'泥釘',n:1,ctx:['W04：所謂石棺其實是斜坡工程中用來保護<span class="kw" data-kw="泥釘">泥釘</span>的普通鋼筋水泥結構。']},
+      {w:'守衛',n:1,ctx:['W06：以前沒有保安，鄰居就是彼此的「<span class="kw" data-kw="守衛">守衛</span>」。']},
+      {w:'頭骨',n:1,ctx:['W03：與小朋友在爛地裏拾到一塊小小的<span class="kw" data-kw="頭骨">頭骨</span>，事後不敢告訴爸媽。']},
+      {w:'政府',n:1,ctx:['W01：1920年代<span class="kw" data-kw="政府">政府</span>批出土地給潮洲社群於雞籠灣興建墳場。']},
+      {w:'市鎮式',n:1,ctx:['W06：設計師廖本懷採用<span class="kw" data-kw="市鎮式">市鎮式</span>的樓宇設計，四邊是長條形走廊。']},
+      {w:'迷你社區',n:1,ctx:['W05／W06：華富邨如同<span class="kw" data-kw="迷你社區">迷你社區</span>，生活與祭祀在同一範圍內延續。']}
     ],
     clusters:[
-      {name:'死亡與記憶',size:92,words:'無主孤魂 · 遷葬 · 亂葬崗 · 禁忌',target:'無主孤魂'},
-      {name:'制度與標記',size:70,words:'殖民 · 疫症 · 戰爭 · 檔案',target:'殖民'}
+      {name:'地方與記憶',size:96,words:'華富邨 · 瀑布灣 · 亂葬崗 · 居民',target:'華富邨'},
+      {name:'社區生活',size:70,words:'居民 · 天井 · 市鎮式 · 迷你社區 · 守衛',target:'居民'},
+      {name:'祭祀與考證',size:62,words:'孤魂野鬼 · 泥釘 · 頭骨 · 政府',target:'孤魂野鬼'}
     ]
   },
   network:{
@@ -459,7 +470,7 @@ docs:[
     {title:'傳聞中的亂葬坑是指哪一片地方？',note:'到網絡分頁的第 2 題做疊圖考證；對照 W05 梁啟智考證、1949／1963／2021 航拍與 2026 數碼地形圖。',steps:[
       {id:'n3n2',type:'network',desc:'疊圖任務：開關三張歷史航拍、對齊 HK80 座標，點選屬於雞籠灣墳場範圍的樓宇名稱。此題不連線。'}
     ]},
-    {title:'除了鬼故外，屋邨裡的居民有甚麼回憶？',note:'讀 W01 盂蘭勝會、W03 香港01 與 W06 大學線：生活記憶與祭祀實踐。',steps:[
+    {title:'華富邨居民有甚麼社區記憶？',note:'讀 W01 盂蘭勝會、W03 香港01 與 W06 大學線：生活記憶與祭祀實踐。',steps:[
       {id:'n3n3',type:'network',desc:'連線「街坊回憶—盂蘭勝會—無主孤魂—禁忌」，以及「戰爭—殖民—無主孤魂」。'}
     ]}
   ]

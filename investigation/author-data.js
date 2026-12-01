@@ -348,7 +348,7 @@ const AUTHOR_NETWORK_ANSWERS = {
     ],
     "questions": {
       "n1n1": {
-        "title": "不同時期的美利樓和美利大廈分別有甚麼傳聞？",
+        "title": "不同時期的美利樓和美利大廈分別有甚麼傳聞？這些傳聞有甚麼相同之處？",
         "nodes": [
           {
             "id": "murray-place-0",
@@ -492,7 +492,7 @@ const AUTHOR_NETWORK_ANSWERS = {
             "y": 0.5469956161338405,
             "n": 0,
             "custom": true,
-            "ctx": "作者新增：打字機凌空飛起",
+            "ctx": "M02：明言打字機無故凌空飛起的是 1974 年美利大廈，不是美利樓。",
             "pinned": true
           },
           {
@@ -505,7 +505,7 @@ const AUTHOR_NETWORK_ANSWERS = {
             "y": 0.6869154203073603,
             "n": 0,
             "custom": true,
-            "ctx": "作者新增：員工中邪暈倒",
+            "ctx": "M02：原文把中邪暈倒的員工放在美利樓一組；作者把此點接 1974，是作跨址比較，解讀時要標明原文歸屬。",
             "pinned": true
           }
         ],
@@ -912,7 +912,7 @@ const AUTHOR_NETWORK_ANSWERS = {
           "y": 0.5469956161338405,
           "n": 0,
           "custom": true,
-          "ctx": "作者新增：打字機凌空飛起",
+          "ctx": "M02：明言打字機無故凌空飛起的是 1974 年美利大廈，不是美利樓。",
           "pinned": true
         },
         {
@@ -925,7 +925,7 @@ const AUTHOR_NETWORK_ANSWERS = {
           "y": 0.6869154203073603,
           "n": 0,
           "custom": true,
-          "ctx": "作者新增：員工中邪暈倒",
+          "ctx": "M02：原文把中邪暈倒的員工放在美利樓一組；作者把此點接 1974，是作跨址比較，解讀時要標明原文歸屬。",
           "pinned": true
         }
       ],
@@ -949,7 +949,7 @@ const AUTHOR_NETWORK_ANSWERS = {
         "y": 0.88421,
         "n": 0,
         "custom": true,
-        "ctx": "作者新增：高街 2 號毗鄰的西營盤社區綜合大樓。"
+        "ctx": "H01／H05：2001 年起在舊精神病院原址重建，2006 年啟用；只保留花崗石立面與 L 形遊廊。"
       },
       {
         "id": "highstreet-person-x1",
@@ -961,7 +961,7 @@ const AUTHOR_NETWORK_ANSWERS = {
         "y": 0.88158,
         "n": 0,
         "custom": true,
-        "ctx": "作者新增：在社交平台流傳、轉述高街鬼故的網上群組。"
+        "ctx": "H01／H04：PTT 轉錄貼文與恐怖在線等網上群組，讓高街鬼故被反覆轉述與再傳播。"
       }
     ],
     "extraQuestions": {
@@ -976,7 +976,7 @@ const AUTHOR_NETWORK_ANSWERS = {
           "y": 0.82395,
           "n": 0,
           "custom": true,
-          "ctx": "作者新增：高街 2 號毗鄰的西營盤社區綜合大樓。"
+          "ctx": "H01／H05：2001 年起在舊精神病院原址重建，2006 年啟用；只保留花崗石立面與 L 形遊廊。"
         },
         {
           "id": "highstreet-person-x1",
@@ -988,7 +988,7 @@ const AUTHOR_NETWORK_ANSWERS = {
           "y": 0.22186880155864513,
           "n": 0,
           "custom": true,
-          "ctx": "作者新增：在社交平台流傳、轉述高街鬼故的網上群組。",
+          "ctx": "H01／H04：PTT 轉錄貼文與恐怖在線等網上群組，讓高街鬼故被反覆轉述與再傳播。",
           "pinned": true
         }
       ],
@@ -1003,7 +1003,7 @@ const AUTHOR_NETWORK_ANSWERS = {
           "y": 0.8398924929327715,
           "n": 0,
           "custom": true,
-          "ctx": "作者新增：高街 2 號毗鄰的西營盤社區綜合大樓。",
+          "ctx": "H01／H05：2001 年起在舊精神病院原址重建，2006 年啟用；只保留花崗石立面與 L 形遊廊。",
           "pinned": true
         },
         {
@@ -1016,7 +1016,7 @@ const AUTHOR_NETWORK_ANSWERS = {
           "y": 0.62289,
           "n": 0,
           "custom": true,
-          "ctx": "作者新增：在社交平台流傳、轉述高街鬼故的網上群組。"
+          "ctx": "H01／H04：PTT 轉錄貼文與恐怖在線等網上群組，讓高街鬼故被反覆轉述與再傳播。"
         }
       ],
       "n2n2": [
@@ -1030,7 +1030,7 @@ const AUTHOR_NETWORK_ANSWERS = {
           "y": 0.40105,
           "n": 0,
           "custom": true,
-          "ctx": "作者新增：高街 2 號毗鄰的西營盤社區綜合大樓。"
+          "ctx": "H01／H05：2001 年起在舊精神病院原址重建，2006 年啟用；只保留花崗石立面與 L 形遊廊。"
         },
         {
           "id": "highstreet-person-x1",
@@ -1042,7 +1042,7 @@ const AUTHOR_NETWORK_ANSWERS = {
           "y": 0.29263,
           "n": 0,
           "custom": true,
-          "ctx": "作者新增：在社交平台流傳、轉述高街鬼故的網上群組。"
+          "ctx": "H01／H04：PTT 轉錄貼文與恐怖在線等網上群組，讓高街鬼故被反覆轉述與再傳播。"
         }
       ]
     },
@@ -1225,14 +1225,14 @@ const AUTHOR_NETWORK_ANSWERS = {
       },
       {
         "id": "highstreet-time-3",
-        "label": "2001",
+        "label": "2001後",
         "group": "time",
         "groupLabel": "時間",
         "color": "#e0c05f",
         "x": 0.51471,
         "y": 0.74862,
         "n": 0,
-        "ctx": "H02：2001 年《大迷信》取景與「鬼屋」稱號被傳播的關鍵年份。"
+        "ctx": "H01／H05：2001 年政府拆卸舊建築、重建西營盤社區綜合大樓，2006 年啟用後再也沒有傳出鬧鬼事件。"
       },
       {
         "id": "highstreet-event-0",
@@ -1386,7 +1386,7 @@ const AUTHOR_NETWORK_ANSWERS = {
         "x": 0.94853,
         "y": 0.58449,
         "n": 0,
-        "ctx": "H01：與「恐怖、驚慄」並列的詞群。"
+        "ctx": "H03：居民聽到叫喊與哭聲而聯想鬼叫；小組查訪後提出外籍青年玩鬧或吸食迷幻藥的合理化解釋。"
       },
       {
         "id": "highstreet-ghost-4",
@@ -1409,7 +1409,7 @@ const AUTHOR_NETWORK_ANSWERS = {
         "y": 0.88421,
         "n": 0,
         "custom": true,
-        "ctx": "作者新增：高街 2 號毗鄰的西營盤社區綜合大樓。"
+        "ctx": "H01／H05：2001 年起在舊精神病院原址重建，2006 年啟用；只保留花崗石立面與 L 形遊廊。"
       },
       {
         "id": "highstreet-person-x1",
@@ -1421,7 +1421,7 @@ const AUTHOR_NETWORK_ANSWERS = {
         "y": 0.88158,
         "n": 0,
         "custom": true,
-        "ctx": "作者新增：在社交平台流傳、轉述高街鬼故的網上群組。"
+        "ctx": "H01／H04：PTT 轉錄貼文與恐怖在線等網上群組，讓高街鬼故被反覆轉述與再傳播。"
       }
     ],
     "edges": [
@@ -1611,19 +1611,19 @@ const AUTHOR_NETWORK_ANSWERS = {
             "y": 0.8398924929327715,
             "n": 0,
             "custom": true,
-            "ctx": "作者新增：高街 2 號毗鄰的西營盤社區綜合大樓。",
+            "ctx": "H01／H05：2001 年起在舊精神病院原址重建，2006 年啟用；只保留花崗石立面與 L 形遊廊。",
             "pinned": true
           },
           {
             "id": "highstreet-time-3",
-            "label": "2001",
+            "label": "2001後",
             "group": "time",
             "groupLabel": "時間",
             "color": "#e0c05f",
             "x": 0.45528426226447605,
             "y": 0.722590490337171,
             "n": 0,
-            "ctx": "H02：2001 年《大迷信》取景與「鬼屋」稱號被傳播的關鍵年份。",
+            "ctx": "H01／H05：2001 年政府拆卸舊建築、重建西營盤社區綜合大樓，2006 年啟用後再也沒有傳出鬧鬼事件。",
             "pinned": true
           },
           {
@@ -1695,7 +1695,7 @@ const AUTHOR_NETWORK_ANSWERS = {
             "x": 0.4967614951459099,
             "y": 0.2305653719610917,
             "n": 0,
-            "ctx": "H01：與「恐怖、驚慄」並列的詞群。",
+            "ctx": "H03：居民聽到叫喊與哭聲而聯想鬼叫；小組查訪後提出外籍青年玩鬧或吸食迷幻藥的合理化解釋。",
             "pinned": true
           },
           {
@@ -1755,7 +1755,7 @@ const AUTHOR_NETWORK_ANSWERS = {
             "y": 0.62289,
             "n": 0,
             "custom": true,
-            "ctx": "作者新增：在社交平台流傳、轉述高街鬼故的網上群組。"
+            "ctx": "H01／H04：PTT 轉錄貼文與恐怖在線等網上群組，讓高街鬼故被反覆轉述與再傳播。"
           }
         ],
         "edges": [
@@ -1931,7 +1931,7 @@ const AUTHOR_NETWORK_ANSWERS = {
             "x": 0.32287,
             "y": 0.22816,
             "n": 0,
-            "ctx": "H01：與「恐怖、驚慄」並列的詞群。"
+            "ctx": "H03：居民聽到叫喊與哭聲而聯想鬼叫；小組查訪後提出外籍青年玩鬧或吸食迷幻藥的合理化解釋。"
           },
           {
             "id": "highstreet-event-2",
@@ -2003,7 +2003,7 @@ const AUTHOR_NETWORK_ANSWERS = {
             "y": 0.40105,
             "n": 0,
             "custom": true,
-            "ctx": "作者新增：高街 2 號毗鄰的西營盤社區綜合大樓。"
+            "ctx": "H01／H05：2001 年起在舊精神病院原址重建，2006 年啟用；只保留花崗石立面與 L 形遊廊。"
           },
           {
             "id": "highstreet-person-x1",
@@ -2015,7 +2015,7 @@ const AUTHOR_NETWORK_ANSWERS = {
             "y": 0.29263,
             "n": 0,
             "custom": true,
-            "ctx": "作者新增：在社交平台流傳、轉述高街鬼故的網上群組。"
+            "ctx": "H01／H04：PTT 轉錄貼文與恐怖在線等網上群組，讓高街鬼故被反覆轉述與再傳播。"
           }
         ],
         "edges": [
@@ -2136,7 +2136,7 @@ const AUTHOR_NETWORK_ANSWERS = {
             "x": 0.7040377179314109,
             "y": 0.08331615419086656,
             "n": 0,
-            "ctx": "H01：與「恐怖、驚慄」並列的詞群。",
+            "ctx": "H03：居民聽到叫喊與哭聲而聯想鬼叫；小組查訪後提出外籍青年玩鬧或吸食迷幻藥的合理化解釋。",
             "pinned": true
           },
           {
@@ -2149,7 +2149,7 @@ const AUTHOR_NETWORK_ANSWERS = {
             "y": 0.82395,
             "n": 0,
             "custom": true,
-            "ctx": "作者新增：高街 2 號毗鄰的西營盤社區綜合大樓。"
+            "ctx": "H01／H05：2001 年起在舊精神病院原址重建，2006 年啟用；只保留花崗石立面與 L 形遊廊。"
           },
           {
             "id": "highstreet-person-x1",
@@ -2161,7 +2161,7 @@ const AUTHOR_NETWORK_ANSWERS = {
             "y": 0.22186880155864513,
             "n": 0,
             "custom": true,
-            "ctx": "作者新增：在社交平台流傳、轉述高街鬼故的網上群組。",
+            "ctx": "H01／H04：PTT 轉錄貼文與恐怖在線等網上群組，讓高街鬼故被反覆轉述與再傳播。",
             "pinned": true
           },
           {
@@ -2374,7 +2374,7 @@ const AUTHOR_NETWORK_ANSWERS = {
         "y": 0.5,
         "n": 0,
         "custom": true,
-        "ctx": "作者新增：政府"
+        "ctx": "W01／H01／H05：政府是批出土地、拆卸重建與保育推廣的決策者，屬制度與土地使用層次。"
       }
     ],
     "building": "wahfu",
@@ -2429,7 +2429,7 @@ const AUTHOR_NETWORK_ANSWERS = {
             "y": 0.1149137441133198,
             "n": 0,
             "custom": true,
-            "ctx": "作者新增：政府",
+            "ctx": "W01／H01／H05：政府是批出土地、拆卸重建與保育推廣的決策者，屬制度與土地使用層次。",
             "pinned": true
           },
           {
@@ -2609,7 +2609,7 @@ const AUTHOR_NETWORK_ANSWERS = {
         ]
       },
       "n3n3": {
-        "title": "除了鬼故外，屋邨裡的居民有甚麼回憶？",
+        "title": "華富邨居民有甚麼社區記憶？",
         "nodes": [
           {
             "id": "wahfu-place-0",
@@ -2909,7 +2909,7 @@ const AUTHOR_NETWORK_ANSWERS = {
             "y": 0.85158,
             "n": 0,
             "custom": true,
-            "ctx": "作者新增：政府"
+            "ctx": "W01／H01／H05：政府是批出土地、拆卸重建與保育推廣的決策者，屬制度與土地使用層次。"
           }
         ],
         "edges": [
@@ -2960,7 +2960,7 @@ const AUTHOR_NETWORK_ANSWERS = {
           "y": 0.1149137441133198,
           "n": 0,
           "custom": true,
-          "ctx": "作者新增：政府",
+          "ctx": "W01／H01／H05：政府是批出土地、拆卸重建與保育推廣的決策者，屬制度與土地使用層次。",
           "pinned": true
         }
       ],
@@ -2975,7 +2975,7 @@ const AUTHOR_NETWORK_ANSWERS = {
           "y": 0.85158,
           "n": 0,
           "custom": true,
-          "ctx": "作者新增：政府"
+          "ctx": "W01／H01／H05：政府是批出土地、拆卸重建與保育推廣的決策者，屬制度與土地使用層次。"
         }
       ]
     },
@@ -3092,7 +3092,7 @@ const AUTHOR_BUILDINGS = {
           "日佔前",
           "日佔時期",
           "日佔後",
-          "2001"
+          "2001後"
         ]
       },
       {

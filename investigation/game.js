@@ -27,6 +27,17 @@ const TUTORIAL_ARRIVAL_SECONDS = 1.5;   // 教程 v2.5.0：第 8 步點房間後
 const GHOST_SPEED_SCALE = 0.4;   // 正規夜晚整體速度再減半至 ×0.4；教程保持 ×1
 const BASE_DRAIN = 10 / 60;       // 每遊戲小時 10%（60 秒 = 1 小時）
 
+/* v2.5.8：題目與節點標題的最終文字。
+   作者通道可能仍有較舊的 localStorage 存檔；這些覆蓋規則確保玩家與作者
+   看到的都是目前版本，但不會改到任何節點 id 或連線。 */
+const NETWORK_TITLE_OVERRIDES = {
+  n1n1:'不同時期的美利樓和美利大廈分別有甚麼傳聞？這些傳聞有甚麼相同之處？',
+  n3n3:'華富邨居民有甚麼社區記憶？'
+};
+const AUTHOR_NODE_LABEL_OVERRIDES = {
+  'highstreet-time-3':'2001後'
+};
+
 /* 地形圖：直接使用玩家提供的原圖裁切版，不重繪、不另加房間文字。
    cells 是原圖上各灰格（以及橙色 YOU）的百分比位置，用來放透明可點擊按鈕。
    最後一格永遠是保安室，不可點擊。 */
@@ -393,17 +404,31 @@ function homeAudioOn(){
   const sv=loadSave();
   return S ? S.audio!==false : (sv ? sv.audio!==false : true);
 }
+function homeScreenActive(){
+  const h=$('screen-home'); return !!h && h.classList.contains('active');
+}
 function startHomeBgm(){
   if(!homeAudioOn()) return;
   if(homeBgm){
-    /* 之前被 autoplay 擋下：手勢後補播同一個 Audio，不要再開第二個，否則會疊音。 */
+    /* 玩家沒有動作、停留在首頁時也要一直 loop：只補播同一個 Audio，不另開第二個，避免疊音。 */
+    homeBgm.loop=true;
     if(mediaPrimed && homeBgm.muted) homeBgm.muted=false;
     if(homeBgm.paused){ const p=homeBgm.play(); if(p&&p.catch) p.catch(()=>{}); }
     return;
   }
   /* 先試正常播放：WorkBuddy 內嵌預覽（Electron）會直接出聲；
      外部 Chrome／Safari 若擋下，playSample 會自動退化成靜音播放，等第一次手勢解除靜音。 */
-  homeBgm=playSample(SCENE_AUDIO.home,{force:true});
+  const a=playSample(SCENE_AUDIO.home,{force:true});
+  homeBgm=a;
+  if(!a) return;
+  a.loop=true;   // 即使 audio-data 的 loop 被快取或覆寫，首頁仍明確循環
+  /* 防呆：少數瀏覽器不理 loop 時， ended 後從頭再播；只在首頁且未開始過場時生效。 */
+  a.addEventListener('ended',()=>{
+    if(homeBgm!==a || !homeAudioOn() || !homeScreenActive() || homeBgmCarry) return;
+    try{ a.currentTime=0; }catch(e){}
+    const p=a.play(); if(p&&p.catch) p.catch(()=>{});
+    activeSamples.add(a);
+  });
 }
 /* v2.5.5：外部瀏覽器沒有音效的真正原因不是檔案不見，而是
    (1) 舊存檔 audio:false／undefined 會連合成音一起關掉；
@@ -1609,8 +1634,8 @@ function renderText(body,night) {
   const ta=night.textAnalysis, max=Math.max(...ta.words.map(w=>w.n));
   let html=`<div class="mb-h">文本分析 · 詞頻與上下文</div>
     <div class="mb-sub">Voyant 式詞頻／VOSviewer 式聚類（原型示意）· 電腦開著就耗電</div>
-    <div class="freq-list">${ta.words.map(w=>`<div class="freq-row" data-w="${w.w}"><span class="fw">${w.w}</span><div class="freq-bar" style="width:${(w.n/max)*180}px"></div><span class="fc">${w.n}</span></div>`).join('')}</div>
-    <div class="cluster-view">${ta.clusters.map(c=>`<div class="cluster-bubble" style="width:${Math.sqrt(c.size)*9}px;height:${Math.sqrt(c.size)*9}px" data-ct="${c.target}"><div>${c.name}<br><small>${c.words}</small></div></div>`).join('')}</div>
+    <div class="freq-list">${ta.words.map(w=>`<div class="freq-row" data-w="${w.w}"><span class="fw">${w.w}</span><div class="freq-bar" style="width:${Math.max(7,Math.round((w.n/max)*100))}%"></div><span class="fc">${w.n}</span></div>`).join('')}</div>
+    <div class="cluster-view">${ta.clusters.map(c=>`<div class="cluster-bubble" style="width:${Math.round(Math.sqrt(c.size)*13)}px;height:${Math.round(Math.sqrt(c.size)*13)}px" data-ct="${c.target}"><div>${c.name}<br><small>${c.words}</small></div></div>`).join('')}</div>
     <div id="ctx-area"></div>`;
   body.innerHTML=html;
   body.querySelectorAll('.freq-row').forEach(r=>r.onclick=()=>{
@@ -1664,6 +1689,7 @@ function networkQuestionIds(night){
   return night.report.flatMap(c=>c.steps.map(s=>s.id));
 }
 function networkQuestionTitle(night,qid,answer){
+  if(NETWORK_TITLE_OVERRIDES[qid]) return NETWORK_TITLE_OVERRIDES[qid];
   const q=answer && answer.questions && answer.questions[qid];
   if(q && q.title) return q.title;
   const col=night.report.find(c=>c.steps.some(s=>s.id===qid));
@@ -1785,6 +1811,8 @@ function effectiveNetwork(night,qid){
   const inOfficial=new Set();
   official.forEach(([x,y])=>{ inOfficial.add(x); inOfficial.add(y); });
   net.nodes=net.nodes.filter(n=>inOfficial.has(n.id));
+  /* 只改顯示名稱；id、x/y、連線全部保留，避免舊 localStorage 把「2001後」帶回「2001」。 */
+  net.nodes.forEach(n=>{ if(AUTHOR_NODE_LABEL_OVERRIDES[n.id]) n.label=AUTHOR_NODE_LABEL_OVERRIDES[n.id]; });
   return net;
 }
 /* 三題分頁共用的標題列。第 2 題（華富邨）已改成地圖任務，標題要跟著換。 */
@@ -1796,7 +1824,7 @@ function netQuestionTabsHTML(night,net){
     const authored=netAnswer && netAnswer.questions && netAnswer.questions[qid];
     const isMap=night.id===3 && qid==='n3n2';
     const title=isMap ? '亂葬崗範圍 · 疊圖考證'
-      : ((authored && authored.title) || (col&&col.title) || `問題 ${i+1}`);
+      : (NETWORK_TITLE_OVERRIDES[qid] || (authored && authored.title) || (col&&col.title) || `問題 ${i+1}`);
     return `<button class="net-q${qid===net.qid?' active':''}${done?' done':''}${isMap?' is-map':''}" data-qid="${qid}"><b>問題 ${i+1}${done?' ✓':''}</b><span>${isMap?'◧ ':''}${title}</span></button>`;
   }).join('')}</div>`;
 }
@@ -2033,6 +2061,194 @@ const NET_LABEL_EXPANSIONS = {
   '打麻雀多一雙手':     { reason:'《大學線》記街坊打麻將時多了一雙手（W06）', terms:['打麻將時多了一雙手'] },
   '推手臂':             { reason:'討論區網民稱在神像山被推了一下手臂（W04）', terms:['推咗一吓手臂'] }
 };
+/* v2.5.8 · 閱讀理解／text mining 層
+   core    = 節點縮短後仍可在原文找到的核心字眼，用來補回詞頻為 0 的問題
+   meaning = 這個節點在檔案裡實際代表甚麼
+   reason  = 為什麼作者會把相關節點放在同一題（短原因＋來源代號）
+   NET_EDGE_ANALYSIS 則逐條解釋「為什麼這兩點相連」，不是只列伙伴名稱。 */
+const NET_NODE_ANALYSIS={
+  // ── 第一夜：美利樓／美利大廈 ──
+  '美利樓':{core:'美利樓',meaning:'1846 年建於中環，1982 年拆卸、1998 年在赤柱重組；1963 年的鬧鬼傳聞屬原址，今日遊客所見是現址（M01）。',reason:'M01 的沿革同時給出 1963 原址與 1982後 重組，所以美利樓要接上這兩個時間點。',terms:['原址','拆卸','赤柱']},
+  '美利大廈':{core:'美利大廈',meaning:'1974 年運輸署總部所在。打字機凌空飛起一類傳聞屬美利大廈，不是美利樓（M02／M04）。',reason:'M02 明言網上資料常把美利樓與美利大廈混為一事，因此 1974 要獨立成另一組。',terms:['1974年美利大廈','運輸署總部']},
+  '運輸署':{core:'運輸署',meaning:'1974 年進駐美利大廈的部門；當年剪報的當事人是運輸署職員，不是差餉估價署（M04）。',reason:'M04 把 1974 事件主體寫成運輸署，因此它只接美利大廈與 1974。'},
+  '差餉估價署':{core:'差估署',meaning:'1963 年使用美利樓的政府部門，職員與工人報稱見到異象，高層再向華民政務司報告（M02／M03）。',reason:'M02／M03 都把 1963 年的報告鏈起點放在差估署，所以它是美利樓與 1963 之間的行動者。',terms:['差餉物業估價署','高級人員']},
+  '香港佛教聯會':{core:'香港佛教聯會',meaning:'1963 年由差估署接觸、商議辦法的宗教團體，安排法事；1974 年惠柳新亦曾低調聯絡佛聯會（M02／M05／M07）。',reason:'佛聯會是「求助—作法」鏈的中間人，把政府部門、人物與法事串起來。'},
+  '日軍憲兵總部':{core:'憲兵',meaning:'日佔時期設於美利樓的軍事機關，是「酷刑」傳聞的歷史背景，不是 1963 年鬧鬼事件本身（M07／M02）。',reason:'它把日佔時期的空間使用與戰時記憶接上，解釋美利樓為何累積了不同年代的傳聞。'},
+  '惠柳新':{core:'Wilson',meaning:'Brian D. Wilson，1971–74 年任運輸署署長；曾低調聯絡佛聯會作法，屬美利大廈那一組（M07）。',reason:'M07 把他的記憶放在 1974 美利大廈，因此他接美利大廈、佛聯會與法事。',terms:['Brian D. Wilson','署長']},
+  '成嘉士':{core:'成嘉士',meaning:'1963 年差餉估價署署長，剪報記他親在靈前焚香跪拜，是 1963 法事的當事人（M03）。',reason:'M03 把成嘉士寫成主持者，因此他同時接差估署、佛聯會與 1963。'},
+  '1963':{core:'1963',meaning:'美利樓原址鬧鬼與法事發生的年份；同年《工商日報》以「高僧禮懺超度亡魂」報道（M03）。',reason:'1963 是原址事件的時間錨點，差估署、官員掌摑與打字機異聞都圍繞它。'},
+  '1974':{core:'1974',meaning:'美利大廈運輸署總部的鬧鬼年份；M04 明言不是同一地點。',reason:'1974 是美利大廈一組的時間錨點，用來與 1963 原址分開存檔。'},
+  '1982後':{core:'1982年',meaning:'美利樓拆卸（1982）及其後的年份；組件編號後於 1998 年在赤柱重組（M01）。',reason:'1982 以後同時標示拆卸、赤柱現址傳聞與重建背景，所以接美利樓與拆卸重建。'},
+  '日佔時期':{core:'日治',meaning:'1941–1945 年日軍佔領香港的時期；美利樓曾被日軍憲兵總部使用，屬戰時記憶層（M02／M07）。',reason:'它把空間的戰時用途與酷刑傳聞放進美利樓的歷史背景。'},
+  '法事':{core:'法事',meaning:'1963 年 5 月 19 日由佛聯會安排的儀式；1974 年美利大廈亦有一次低調法事，兩者常被混淆（M02／M03／M04）。',reason:'法事是兩夜報告共同的解決方式，但必須按 1963／1974 兩個現場分開讀。'},
+  '拆卸重建':{core:'拆卸',meaning:'1982 年逐件拆卸、1998 年赤柱重組的整組過程；M05 回顧時亦再次提起舊法事。',reason:'拆卸重建既是 1982後 的結果，也把謝順佳與 1982 年回顧連起來。'},
+  '酷刑':{core:'酷刑',meaning:'日佔時期日軍憲兵總部在美利樓內施刑的傳聞，屬戰時記憶，不是 1963 年鬧鬼事件（M02／M07）。',reason:'酷刑是日軍憲兵總部這個空間使用者的直接後果。'},
+  '官員無故被掌摑':{core:'掌摑',meaning:'M05 回顧 1963 年一名差餉物業官員在辦公室無故被掌摑，是原址的具體靈異遭遇。',reason:'它與 1963 同屬 M05 的一段回憶，所以直接接在 1963 之下。'},
+  '打字機不翼而飛':{core:'不翼而飛',meaning:'M05 記 1963 年打字機自行消失；同段又記無人使用時傳出卡嗒聲，屬同一辦公室異聞群。',reason:'打字機三則傳聞共享同一物件與同一辦公室場景，因此彼此相連。'},
+  '打字機發出「卡嗒」聲':{core:'卡嗒',meaning:'謝順佳轉述差估署職員的說法：無人在附近時打字機仍會發出卡嗒聲（M05）。',reason:'它既是 1963 原址的細節，也是打字機傳聞群的一員。'},
+  '門被打開或關上':{core:'不明力量',meaning:'M05 記門被「不明力量」打開及砰然關上；M02 亦把美利樓的門異動與美利大廈打字機飛起分開。',reason:'門的開合是 1963 美利樓一組的標誌性異象。'},
+  '洗手間的鬼':{core:'洗手間',meaning:'1974 年美利大廈女職員在洗手間聽到鬼聲的報道（M04）。',reason:'M04 把洗手間異聲放在 1974 運輸署事件中，因此接 1974。'},
+  '無故消失的客人':{core:'客人',meaning:'M02 記赤柱美利樓餐廳曾有「人」訂檯，客人其後無端消失；沒有姓名或後續，屬現址傳聞。',reason:'赤柱現址是 1982 重組後才出現，所以這則客人傳聞應放在 1982後。',terms:['訂左檯','無端消失','赤柱美利樓']},
+  '謝順佳':{core:'謝順佳',meaning:'M05 受訪的建築拓展署建築師，負責拆卸重建技術細節，同時轉述舊職員的打字機與門聲傳聞。',reason:'謝順佳把 1982 工程與 1963 口述帶到同一篇回顧，因此接拆卸重建。'},
+  '打字機凌空飛起':{core:'凌空飛起',meaning:'M02 明言打字機無故凌空飛起的是美利大廈，不是美利樓；屬 1974 運輸署一組。',reason:'它既接 1974，也與其他打字機異聞共享物件母題，所以有跨點連線。',terms:['打字機無故凌空飛起','美利大廈']},
+  '員工中邪暈倒':{core:'中邪',meaning:'M02 原文把中邪暈倒的員工放在美利樓一組；作者把此點接到 1974，是為比較兩棟大廈相似的「員工失控」傳聞。',reason:'這是一條比較性連線：對照 1963 美利樓與 1974 美利大廈的辦公室失序模式，原文歸屬仍須標明。',terms:['中邪的員工','暈倒']},
+
+  // ── 第二夜：高街鬼屋 ──
+  '外籍醫護宿舍':{core:'外籍護士宿舍',meaning:'1891 年落成的高街 2 號最初用途，古典巴洛克式建築（H05）。',reason:'它代表日佔以前的原始功能，因此接日佔前。'},
+  '精神病院女病房':{core:'精神病院女病房',meaning:'1939 年因難民湧入、病房爆滿，外籍護士宿舍被撥作女病房（H05）。',reason:'這是戰前用途的一次轉變，仍屬日佔前。'},
+  '域多利精神病院':{core:'域多利精神病院',meaning:'與外籍護士宿舍合稱「癲狂院」的另一半，是麻瘋與精神病患者被污名化的制度背景（H01／H05）。',reason:'它提供高街為何被聯想成鬼屋的歷史背景。'},
+  '華人女子精神病院':{core:'華人女子精神病院',meaning:'1945 年起改作華人女子精神病院，是宿舍、女病房之後的第三種用途（H05）。',reason:'戰後制度承接，所以接日佔後。'},
+  '高街鬼屋':{core:'高街鬼屋',meaning:'官方推廣冊與《大迷信》沿用的稱呼；由空置、戰時傳聞與靈異節目共同疊成（H02／H05）。',reason:'它是第二夜的中心節點，串起用途變遷、空置、媒介再現與鬼故傳播。'},
+  '日佔前':{core:'1891',meaning:'戰前時期，對應外籍醫護宿舍與 1939 年改作女病房的階段（H05）。',reason:'用時間錨點把最早的兩種用途放在同一個年代。'},
+  '日軍行刑場':{core:'日軍行刑場',meaning:'H01 指為傳聞而非已證實事件；H03 亦把地牢與日軍刑室說法並列。',reason:'它把日佔時期的空間使用與行刑情景、撞牆聲一類傳聞接在一起。'},
+  '日佔時期':{core:'日治',meaning:'日軍佔領香港的時期；高街建築被傳作刑場與逼供房，相關說法多屬回憶或轉錄（H01／H03）。',reason:'這是戰時傳聞的共同時間背景。'},
+  '日佔後':{core:'1945',meaning:'戰後香港精神醫療制度重整的轉折點，先後出現華人女子精神病院、空置與鬼屋稱號（H04／H05）。',reason:'用時間軸把戰後用途、空置與鬼故暱稱串起來。'},
+  '西營盤社區綜合大樓':{core:'西營盤社區綜合大樓',meaning:'2001 年起重建、2006 年啟用；舊建築大部分拆卸，只保留花崗石立面與 L 形遊廊（H01／H05）。',reason:'它是 2001後 的實體結果，也接上保育處置。'},
+  '2001後':{core:'2001',meaning:'2001 年政府拆卸舊建築、重建社區綜合大樓；H01 指出 2006 啟用後這裡再也沒有傳出鬧鬼事件（H01／H05）。',reason:'2001 是鬼屋時期結束與保育時期開始的分界。',terms:['2001 年政府拆卸','2006 年啟用']},
+  '空置':{core:'空置',meaning:'1961 年病人轉往青山後大樓開始閒置，1971 年門診結束後空置更久；荒廢建築容易滋生傳聞（H01／H04／H05）。',reason:'空置是從醫療空間變成鬼屋敘事的關鍵中介。'},
+  '列為法定古蹟':{core:'法定古蹟',meaning:'2015 年高街鬼屋列為法定古蹟，官方保育文本逐漸取代鬼故事（H02／H05）。',reason:'保育認定是 2001 以後的官方重新定性。'},
+  '部份拆卸只留立面游廊':{core:'立面',meaning:'政府決定大部分拆卸，只保留花崗石立面與 L 形遊廊，是保育與重建之間的折衷（H03／H05）。',reason:'它既是法定古蹟的實體結果，也是官方小組建議的處置方案。'},
+  '《大迷信》':{core:'《大迷信》',meaning:'靈異節目在此取景，把「鬼屋」稱號、無腳神父與行刑情景帶給更多觀眾（H02／H01）。',reason:'它是鬼故媒介傳播的核心來源，因此同時接鬼屋與具體鬼影。'},
+  '無腳神父':{core:'沒有雙腳的神父',meaning:'H01 轉錄專欄作家小時候看《大迷信》所見的半截樓梯神父形象，是節目塑造的具體鬼影。',reason:'它直接由《大迷信》取景與播放而來，也在社交平台被再次轉述。'},
+  '鬼叫':{core:'鬼叫',meaning:'H03 居民聽到叫喊與哭聲而聯想鬼叫；受訪小組查訪後認為樓上外籍青年玩鬧或吸食迷幻藥較能解釋。',reason:'鬼叫是官方「合理化原因」要處理的現象，也是《大迷信》放大的聽覺元素。',terms:['叫和哭','迷幻藥']},
+  '能量球':{core:'能量球',meaning:'H03 受訪者回憶即影即有相片中拍到被稱為能量球的物體，並伴隨未能解釋的雜聲。',reason:'它屬於鬼屋的靈異說法之一，也透過節目與網上轉述擴散。'},
+  '行刑情景':{core:'行刑的一幕',meaning:'H02 寫有人自稱誤闖舊建築時看到日軍行刑的一幕，屬官方推廣冊收錄的說法而非考證事實。',reason:'它由《大迷信》與館冊反覆轉述，因此與節目和鬼屋相連。'},
+  '撞牆聲':{core:'撞牆',meaning:'H02 記精神病患者撞牆而死的傳聞與碰撞聲；H03 則提出道友追龍等合理化解釋。',reason:'撞牆聲是鬼故與官方解釋正面交會的聲音證據。'},
+  '屋宇署ASD':{core:'屋宇署',meaning:'H03 中要求官方小組提出「合理評估」向承建商交代的政府部門。',reason:'它與官方探靈小組之間是委託與交代關係。'},
+  '官方探靈小組':{core:'小組',meaning:'H03 受訪者所屬的評估小組，任務是為地牢聲響與鬼叫提出可對外說明的理由。',reason:'它是官方合理化說法的生產者。'},
+  '發展局':{core:'發展局',meaning:'H03 中與屋宇署同屬官方陣線的一方，並涉及文物旅遊推廣與處置方案。',reason:'它把官方闡述延伸到旅遊宣傳與保育處置。'},
+  '合理化原因':{core:'合理的評估',meaning:'H03 小組的結論：地牢是道友追龍、樓上外籍青年玩鬧或吸食迷幻藥，聲音因此可以解釋。',reason:'它是官方用來回應鬼叫與撞牆聲的核心說法。'},
+  '道友':{core:'道友',meaning:'H03 影片轉錄中被指在地牢追龍的人，是官方解釋地牢聲響的對象。',reason:'道友與追龍、鬼叫三點構成同一條解釋鏈。'},
+  '追龍':{core:'追龍',meaning:'H03 官方合理化說法之一，用吸食行為解釋地牢傳出的聲音。',reason:'它是合理化原因與鬼叫之間的具體中介。'},
+  '青山精神健康學院':{core:'青山精神病院',meaning:'H04 中承接高街舊精神病院制度史的機構，代表治療場所而非恐怖場景。',reason:'制度沿革考證要從它就讀，才能反駁純鬼故式解讀。'},
+  '考證研究':{core:'考證',meaning:'H05 港識多史等沿革整理，對照文件與工作人員回憶，指出戰後在內工作的人不曾聽過鬧鬼。',reason:'考證研究是澄清鬼故的證據基礎。'},
+  '旅遊宣傳':{core:'旅遊宣傳',meaning:'H02 官方文物旅遊博覽把高街大樓當景點推廣，且順帶沿用鬼屋稱號。',reason:'它把《大迷信》的鬼屋形象轉成官方觀光資源。'},
+  '社交平台群組':{core:'轉錄',meaning:'H01 的 PTT 轉錄貼文與留言、H04／H05 的恐怖在線等網上脈絡，讓高街鬼故在社群中再次流傳。',reason:'社群是鬼故再傳播的載體，因此接傳播鬼故。',terms:['PTT','留言','恐怖在線']},
+  '歷史研究組織（e.g. 港識多史）':{core:'港識多史',meaning:'H05 的歷史研究組織，以沿革與口述考證高街建築用途，反對把病人直接變成鬼故對象。',reason:'它與學者同屬考證研究這一側。'},
+  '學者':{core:'研究',meaning:'H01／H05 中對官方鬼故論述提出詰問、要求把制度史與媒介再現分開的研究者。',reason:'學者與歷史研究組織都指向考證研究。'},
+  '傳播鬼故':{core:'盛傳',meaning:'鬼屋說法透過 PTT 轉錄、《大迷信》與旅遊宣傳反覆擴散，屬媒介再現而非一手證據（H01／H02）。',reason:'它解釋能量球與無腳神父為何會被更多人認識。'},
+  '澄清鬼故':{core:'合理',meaning:'H03／H05 以結構、用途沿革與訪談回憶，把鬼故拆回可查證的歷史與社會背景。',reason:'它是考證研究的目標，與官方合理化解釋方向一致。'},
+  '政府':{core:'政府',meaning:'在華富邨個案中批出土地、拆卸與重建的決策者；在高街個案中則負責拆卸、保育與旅遊推廣。',reason:'政府是土地使用與官方闡述的決策者，因此與場所變遷相連。'},
+
+  // ── 第三夜：華富邨 ──
+  '華富邨':{core:'華富邨',meaning:'1963 年起落成的公共屋邨；建設改變瀑布灣與雞籠灣地貌，也讓鬼故成為地方記憶的備份（W01／W03／W05）。',reason:'它是第三夜的中心場所，連接地貌、傳聞、居民生活與祭祀實踐。'},
+  '瀑布灣':{core:'瀑布灣',meaning:'華富邨附近的海灣；同時是 W02 死亡報道、W03 街坊回憶、水鬼與頭骨傳聞的地點。',reason:'同一地點叠著生活記憶與鬼故，因此把居民、頭骨與水鬼連在一起。'},
+  '雞籠灣墳場':{core:'雞籠灣墳場',meaning:'1920 年代政府批地給潮洲社群興建的墳場，是華富邨前身之一（W01）。',reason:'墳場把政府批地、潮州社群與 1920 年代放在同一條沿革。'},
+  '神像山':{core:'神像山',meaning:'W04 網民記述瀑布灣未拆時的神像山，是「被推手臂」經歷的現場。',reason:'場所本身是該則親身敘事的必要條件。'},
+  '亂葬崗':{core:'亂葬崗',meaning:'W03 街坊回憶與 W02 死亡報道中的地名；W05 對照航拍後限定範圍，不能概括全邨。',reason:'它把日佔時期的死亡記憶與地貌考證放在一起。'},
+  '農地':{core:'農地',meaning:'W05 對照航拍指出北面一向是農地，用來限定「整個華富邨都是亂葬崗」的說法。',reason:'農地與 1920 年代墳場並列，才能看出傳聞被過度概括。'},
+  '潮州社群':{core:'潮洲社群',meaning:'W01 記 1920 年代政府批地給潮洲社群於雞籠灣興建墳場，以拜祭身故同鄉。',reason:'社群是墳場出現與祭祀延續的主體。',terms:['潮洲社群','同鄉']},
+  '華富邨居民':{core:'居民',meaning:'W06《大學線》與 W03 香港01 筆下的街坊：他們記得天井聊天、互相照顧、守衛與海邊生活，不只是鬼故事聽眾。',reason:'居民是社區記憶的承載者，所以接生活空間、互助方式與瀑布灣。'},
+  '孤魂野鬼':{core:'孤魂野鬼',meaning:'W03 街坊回想盂蘭紙包有不寫名字的，猜是獻給孤魂野鬼；W01 則把祭祀實踐與怪談分開（W01／W03）。',reason:'盂蘭勝會的超度對象正是沒有名字的孤魂，因此兩點相連。'},
+  '日佔時期':{core:'日治',meaning:'戰時死亡、臨時埋葬與步操聲、軍服屍體等傳聞的共同背景（W03）。',reason:'日佔時期把亂葬崗與兩則戰時聽覺／視覺傳聞串在一起。'},
+  '1920年代':{core:'1920年代',meaning:'政府批出雞籠灣土地給潮洲社群建墳場的年代，也是 W05 所稱北面農地的對照時間（W01／W05）。',reason:'1920 年代是墳場與農地各自形成的時間錨點。'},
+  '1963年':{core:'1963年',meaning:'華富邨入伙與地基工程傳聞出現的年代，標誌地貌由墳場／農地轉為公共屋邨（W01／W04）。',reason:'1963 年既是屋邨起點，也是石棺傳聞被附會的時點。'},
+  '華富盂蘭勝會':{core:'盂蘭',meaning:'W01 記盂蘭勝會是屋邨落成後延續的祭祀實踐，超度沒有後人拜祭的亡者，不一定等於鬧鬼。',reason:'它把居民社區記憶與孤魂野鬼的祭祀對象接起來。'},
+  '泥釘':{core:'泥釘',meaning:'W04 考證指出所謂石棺其實是斜坡工程中保護泥釘的鋼筋水泥結構。',reason:'泥釘是石棺傳聞的現實對應物。'},
+  '市鎮式':{core:'市鎮式',meaning:'W06 記設計師採用市鎮式概念，讓華富邨不只是宿舍群，而是有生活節奏的社區。',reason:'市鎮式設計支撐迷你社區與居民回憶。'},
+  '迷你社區':{core:'迷你社區',meaning:'W06 對華富邨生活規模的描述：居民在走廊、天井與屋邨空間中形成緊密往來。',reason:'它是華富邨與居民生活記憶之間的結構性中介。'},
+  '天井':{core:'天井',meaning:'W06 記雙塔式大廈中央設巨型天井，居民隔著天井聊天，是最具體的社區空間記憶。',reason:'天井直接由居民的使用經驗產生，因此接華富邨居民。'},
+  '互相照顧':{core:'照顧',meaning:'W06 街坊回想鄰居送問候、幫買菜照顧小孩，是「社區」式互助的具體例子。',reason:'互助是居民社區記憶的核心內容。'},
+  '守衛':{core:'守衛',meaning:'W06 受訪者說以前沒有保安，鄰居就是彼此的守衛，反映治安與信任關係。',reason:'守衛與互相照顧同屬居民對舊日生活的回憶。'},
+  '石棺':{core:'石棺',meaning:'W04 流傳巴士總站下有水泥封印的石棺；W04 後文指出其實是泥釘結構，屬傳聞與考證的對照。',reason:'1963 年地基傳聞把石棺接進屋邨初期記憶。'},
+  '水鬼':{core:'水鬼',meaning:'W03 街坊提及瀑布灣有人跳水、被拉下水的說法，衍生水鬼傳聞。',reason:'水鬼必須依附瀑布灣這個地點才成立。'},
+  '半夜步操聲':{core:'步操',meaning:'W03 街坊回憶夜間聽到軍隊步操聲，屬戰時記憶轉化成的聽覺傳聞。',reason:'它與日佔時期的死亡記憶連在一起。'},
+  '頭骨':{core:'頭骨',meaning:'W03 嚴義回想與小朋友在爛地拾到小頭骨，是華富邨兒童親身經驗的一部分。',reason:'頭骨把瀑布灣／爛地的地名記憶與 1920 年代墳場背景接起來。'},
+  '升降機內軍服屍體':{core:'軍服',meaning:'W03 街坊說在升降機內見到穿軍服的屍體，屬日佔時期的視覺傳聞。',reason:'它是日佔時期戰時記憶的具體場景。'},
+  '打麻雀多一雙手':{core:'打麻將',meaning:'W06 記街坊打麻將時好像多了一雙手，是日常娛樂被鬼故化的例子。',reason:'它屬於居民生活記憶與鬼故交疊的一類。'},
+  '推手臂':{core:'推咗一吓手臂',meaning:'W04 網民記下午走入神像山小路時感覺被推了一下手臂，是單一親身敘事。',reason:'推手臂的意義來自神像山這個現場，不應抽象成一般鬧鬼規律。'}
+};
+const NET_EDGE_ANALYSIS={};
+function addNetEdgeReason(a,b,reason){ NET_EDGE_ANALYSIS[[a,b].sort().join('|')]=reason; }
+function netEdgeReason(a,b){ return NET_EDGE_ANALYSIS[[a,b].sort().join('|')]||''; }
+// 第一夜
+addNetEdgeReason('美利樓','1982後','1982 拆卸、1998 赤柱重組，今日現址是 1982 以後的結果（M01）。');
+addNetEdgeReason('美利樓','1963','1963 年差估署在原址辦公，報道中的鬧鬼事件也指原址（M01／M02）。');
+addNetEdgeReason('無故消失的客人','1982後','訂檯後消失的傳聞發生在赤柱美利樓，屬重組後的現址敘事（M02）。');
+addNetEdgeReason('1963','打字機發出「卡嗒」聲','謝順佳轉述 1963 年差估署職員聽過打字機卡嗒聲（M05）。');
+addNetEdgeReason('1963','門被打開或關上','M05 把門被不明力量開關與 1963 年差估署時期放在同一段。');
+addNetEdgeReason('1963','打字機不翼而飛','M05 明寫「六三年時」打字機不翼而飛。');
+addNetEdgeReason('1963','官員無故被掌摑','M05 同一段先記 1963 官員在辦公室被掌摑。');
+addNetEdgeReason('美利大廈','1974','M04 指 1974 年運輸署新建總部鬧鬼，與美利樓不同地點。');
+addNetEdgeReason('1974','洗手間的鬼','洗水間異聲是 1974 美利大廈的一則具體傳聞（M04）。');
+addNetEdgeReason('打字機凌空飛起','1974','M02 明言凌空飛起的是 1974 美利大廈，用來糾正混址。');
+addNetEdgeReason('員工中邪暈倒','1974','作者用這條作跨址比較；原文 M02 其實把中邪員工歸美利樓，解讀時要標明差異。');
+addNetEdgeReason('打字機發出「卡嗒」聲','打字機凌空飛起','兩則共享打字機母題，但分屬 1963 原址與 1974 美利大廈。');
+addNetEdgeReason('打字機發出「卡嗒」聲','打字機不翼而飛','同出 M05 對差估署辦公室的回憶，是同一物件異聞群。');
+addNetEdgeReason('打字機不翼而飛','打字機凌空飛起','打字機反覆出現，顯示兩個年代用同一物件講辦公室失控。');
+addNetEdgeReason('1963','差餉估價署','差估署是 1963 年原址的 사용者與報告者（M02／M03）。');
+addNetEdgeReason('美利樓','日佔時期','日佔時美利樓曾作日軍憲兵總部，屬戰時空間背景（M07）。');
+addNetEdgeReason('日佔時期','日軍憲兵總部','憲兵總部是日佔時期進駐美利樓的機關。');
+addNetEdgeReason('1982後','拆卸重建','1982 拆卸是 M01／M05 的共同時間起點。');
+addNetEdgeReason('日軍憲兵總部','酷刑','酷刑傳聞直接依附日軍憲兵總部這個使用者。');
+addNetEdgeReason('成嘉士','香港佛教聯會','1963 年由差估署署長成嘉士聯絡佛聯會安排法事（M02／M03）。');
+addNetEdgeReason('成嘉士','差餉估價署','成嘉士是 1963 年差餉估價署署長。');
+addNetEdgeReason('差餉估價署','美利樓','差估署是 1963 年美利樓原址的政府使用者。');
+addNetEdgeReason('香港佛教聯會','法事','佛聯會是安排法事的宗教團體。');
+addNetEdgeReason('謝順佳','拆卸重建','謝順佳以建築拓展署建築師身分講述拆卸重建（M05）。');
+addNetEdgeReason('拆卸重建','法事','M05 的 1982 回顧把臨別法事放在拆卸背景下。');
+addNetEdgeReason('香港佛教聯會','拆卸重建','佛聯會在 1963 與 1982 兩次回顧中都被聯到舊樓告別。');
+addNetEdgeReason('差餉估價署','法事','差估署是 1963 年法事的求助方。');
+addNetEdgeReason('差餉估價署','香港佛教聯會','M02 寫差估署高級人員聯絡香港佛教聯會商議。');
+addNetEdgeReason('1974','美利大廈','1974 是美利大廈事件的時間錨點。');
+addNetEdgeReason('惠柳新','香港佛教聯會','M07 記惠柳新低調聯絡佛聯會作 1974 法事。');
+addNetEdgeReason('惠柳新','美利大廈','惠柳新任內的 1974 事件發生在美利大廈。');
+addNetEdgeReason('美利大廈','法事','1974 美利大廈運輸署曾舉行法事安人心（M04）。');
+// 第二夜
+addNetEdgeReason('外籍醫護宿舍','日佔前','1891 年落成的最早用途，早於日佔。');
+addNetEdgeReason('精神病院女病房','日佔前','1939 年改作女病房，仍屬戰前。');
+addNetEdgeReason('日佔時期','日軍行刑場','行刑場說法是日佔時期的戰時傳聞。');
+addNetEdgeReason('日佔後','華人女子精神病院','1945 年起改作華人女子精神病院（H05）。');
+addNetEdgeReason('日佔後','高街鬼屋','鬼屋稱號與空置鬼故主要在戰後累積。');
+addNetEdgeReason('日佔後','空置','病人轉往青山與門診結束都在戰後，形成長期空置。');
+addNetEdgeReason('2001後','西營盤社區綜合大樓','2001 年起重建，2006 年啟用（H01／H05）。');
+addNetEdgeReason('2001後','列為法定古蹟','2015 年列為法定古蹟，屬 2001 以後的保育認定。');
+addNetEdgeReason('列為法定古蹟','部份拆卸只留立面游廊','保育認定落實為保留立面與 L 形遊廊的折衷方案。');
+addNetEdgeReason('《大迷信》','無腳神父','H01 的無腳神父形象直接來自節目畫面。');
+addNetEdgeReason('能量球','高街鬼屋','能量球是靈探者在高街鬼屋拍到／叙述的異象（H03）。');
+addNetEdgeReason('鬼叫','高街鬼屋','叫聲被居民解讀為鬼屋的聽覺異象（H03）。');
+addNetEdgeReason('高街鬼屋','行刑情景','節目與推廣冊把日軍行刑情景放進鬼屋敘事（H02）。');
+addNetEdgeReason('高街鬼屋','撞牆聲','撞牆聲是鬼屋最常被引用的聲音傳聞（H02／H03）。');
+addNetEdgeReason('《大迷信》','高街鬼屋','靈異片在此取景，令鬼屋稱號廣為流傳（H02）。');
+addNetEdgeReason('空置','高街鬼屋','閒置多年的建築更容易被填入鬼故（H01／H05）。');
+addNetEdgeReason('屋宇署ASD','官方探靈小組','屋宇署要求小組提出合理評估向承建商交代（H03）。');
+addNetEdgeReason('官方探靈小組','合理化原因','小組結論就是可對外說明的合理化原因。');
+addNetEdgeReason('合理化原因','道友','地牢聲響被解釋為道友追龍（H03）。');
+addNetEdgeReason('道友','追龍','追龍是道友被指從事的吸食行為。');
+addNetEdgeReason('發展局','旅遊宣傳','官方陣線同時處理保育與文物旅遊推廣（H02／H03）。');
+addNetEdgeReason('旅遊宣傳','《大迷信》','官方推廣冊引用著名靈異片作景點敘事（H02）。');
+addNetEdgeReason('《大迷信》','行刑情景','節目再現了自稱目擊日軍行刑的說法（H02）。');
+addNetEdgeReason('《大迷信》','撞牆聲','節目把撞牆而死與碰撞聲帶進大眾認識（H02）。');
+addNetEdgeReason('合理化原因','鬼叫','小組把叫聲解釋為樓上青年玩鬧或服藥（H03）。');
+addNetEdgeReason('青山精神健康學院','考證研究','制度沿革是 H04 考證高街用途的基礎。');
+addNetEdgeReason('追龍','鬼叫','追龍之說正是用來解釋地牢傳出的叫聲（H03）。');
+addNetEdgeReason('社交平台群組','傳播鬼故','PTT 轉錄與恐怖在線等群組讓鬼故不停被轉述（H01／H04）。');
+addNetEdgeReason('傳播鬼故','能量球','能量球相片是媒介轉述中最具體的異象證據。');
+addNetEdgeReason('傳播鬼故','無腳神父','無腳神父形象經《大迷信》與網上貼文雙重擴散。');
+addNetEdgeReason('歷史研究組織（e.g. 港識多史）','考證研究','港識多史以沿革與回憶做考證（H05）。');
+addNetEdgeReason('考證研究','澄清鬼故','考證的目的就是把鬼故拆回可查證的歷史背景。');
+addNetEdgeReason('學者','考證研究','學者提出詰問，與歷史組織同屬考證一方。');
+// 第三夜
+addNetEdgeReason('雞籠灣墳場','潮州社群','1920 年代政府批地給潮洲社群建墳場（W01）。');
+addNetEdgeReason('雞籠灣墳場','1920年代','墳場在 1920 年代形成。');
+addNetEdgeReason('政府','雞籠灣墳場','政府是批出墳場土地的決策者（W01）。');
+addNetEdgeReason('日佔時期','亂葬崗','戰時死亡與臨時埋葬被街坊回憶為亂葬崗（W03）。');
+addNetEdgeReason('1920年代','農地','W05 航拍對照指出北面在該時期已是農地。');
+addNetEdgeReason('1963年','華富邨','華富邨在 1963 年入伙，地貌從此改變（W01）。');
+addNetEdgeReason('華富邨','市鎮式','W06 記設計以市鎮式概念規劃屋邨。');
+addNetEdgeReason('華富邨','迷你社區','W06 形容華富邨像一個迷你社區。');
+addNetEdgeReason('1963年','石棺','石棺傳聞附會在 1963 年地基工程上（W04）。');
+addNetEdgeReason('日佔時期','半夜步操聲','步操聲是戰時記憶轉化成的夜間聽覺傳聞（W03）。');
+addNetEdgeReason('日佔時期','升降機內軍服屍體','軍服屍體說法直接指向日佔時期的死亡記憶（W03）。');
+addNetEdgeReason('1920年代','頭骨','頭骨在舊墳場遺留的爛地被拾到，接回 1920 年代（W03）。');
+addNetEdgeReason('華富邨居民','華富盂蘭勝會','盂蘭勝會是居民延續的祭祀與社區實踐（W01）。');
+addNetEdgeReason('瀑布灣','華富邨居民','街坊在海灣一帶生活、玩耍與聽故事（W03）。');
+addNetEdgeReason('瀑布灣','頭骨','頭骨是在瀑布灣附近的爛地拾到（W03）。');
+addNetEdgeReason('瀑布灣','水鬼','跳水與被拉下水的傳聞依附瀑布灣（W03）。');
+addNetEdgeReason('華富邨居民','天井','天井是居民隔欄聊天的具體生活空間（W06）。');
+addNetEdgeReason('華富邨居民','互相照顧','鄰居買菜、照顧小孩是 W06 的互助記憶。');
+addNetEdgeReason('華富邨居民','守衛','沒有保安時由鄰居充當彼此守衛（W06）。');
+addNetEdgeReason('華富盂蘭勝會','孤魂野鬼','不寫名字的紙包被街坊猜是獻給孤魂野鬼（W03）。');
 function snippetAround(s, phrase, before, after){
   const at=phrase ? s.indexOf(phrase) : -1;
   if(at<0) return s.length>after+before+6 ? s.slice(0,after+before)+'…' : s;
@@ -2056,17 +2272,18 @@ function nightArticleText(night){
 }
 function netTextAnalysis(n,night){
   const lines=nightArticleText(night), label=String(n.label||'');
+  /* v2.5.8：先查閱讀理解對照表；表裡的 core 是縮短節點的核心字眼。
+     逐字標題找不到時，改數 core，避免「無故消失的客人／打字機凌空飛起」永遠是 0。 */
+  const analysis=NET_NODE_ANALYSIS[label]||null;
   const exp=NET_LABEL_EXPANSIONS[label];
-  /* v2.5.1：事件／鬼故節點常因尺寸而縮短，原文未必逐字出現。
-     先取逐字命中；不足時再取映射詞、同一來源代號、相近類型的段落，
-     並明確標成「延伸」，不要假裝是逐字對應。 */
   const nodeCtx=stripHTML(n.ctx||'');
   const generic=/^(事件|鬼故)\s*[·．:：]/.test(nodeCtx);
-  /* 只有「鬼故 · xxx／事件 · xxx」這種空說明才改用 NET_NODE_BRIEF 的展開描述；
-     高街那種已有 H01：… 來源說明的節點維持原樣。 */
-  const rawCtx=generic ? stripHTML(NET_NODE_BRIEF[label]||nodeCtx) : nodeCtx;
-  const needsExpansion = !!exp || generic;
-  let freq=0;
+  const meaning=analysis&&analysis.meaning ? analysis.meaning
+    : (generic ? stripHTML(NET_NODE_BRIEF[label]||nodeCtx) : nodeCtx);
+  const core=analysis&&analysis.core ? analysis.core : label;
+  const terms=[].concat((analysis&&analysis.terms)||[],(exp&&exp.terms)||[]).filter(Boolean);
+  const needsExpansion=!!analysis||!!exp||generic;
+  let exactFreq=0, coreFreq=0;
   const exact=[], extended=[], seen=new Set();
   const pushHit=(line,phrase,isExt)=>{
     const key=line.code+'|'+line.s;
@@ -2080,15 +2297,24 @@ function netTextAnalysis(n,night){
   };
   lines.forEach(line=>{
     let from=0, at;
-    while(label && (at=line.s.indexOf(label,from))!==-1){ freq++; from=at+label.length; }
+    while(label && (at=line.s.indexOf(label,from))!==-1){ exactFreq++; from=at+label.length; }
     if(label && line.s.indexOf(label)>=0 && exact.length<2) pushHit(line,label,false);
   });
-  if(exp) exp.terms.forEach(term=>{
+  if(core && core!==label){
+    lines.forEach(line=>{
+      let from=0, at;
+      while((at=line.s.indexOf(core,from))!==-1){ coreFreq++; from=at+core.length; }
+      if(line.s.indexOf(core)>=0 && extended.length<3) pushHit(line,core,true);
+    });
+  }
+  terms.forEach(term=>{
     lines.forEach(line=>{ if(extended.length<3 && line.s.indexOf(term)>=0) pushHit(line,term,true); });
   });
+  const freq=exactFreq||coreFreq;
   if(needsExpansion && extended.length<2){
-    const expCode=exp ? (exp.reason.match(/[MHWD]\d{2}/)||[])[0] : null;
-    const codes=expCode ? [expCode] : (rawCtx.match(/[MHWD]\d{2}/g)||[]);
+    const reasonText=analysis&&analysis.reason ? analysis.reason : (exp?exp.reason:'');
+    const expCode=(reasonText.match(/[MHWD]\d{2}/)||[])[0];
+    const codes=expCode ? [expCode] : (meaning.match(/[MHWD]\d{2}/g)||[]);
     codes.forEach(code=>lines.forEach(line=>{
       if(extended.length<3 && line.code===code) pushHit(line,null,true);
     }));
@@ -2100,10 +2326,12 @@ function netTextAnalysis(n,night){
     });
   }
   const hits=exact.concat(extended).slice(0,3);
-  // 本夜文字分頁的詞頻表：列出與此節點有關的前幾項（同段／同字）
+  // 本夜文字分頁的詞頻表：列出與此節點／核心詞有關的前幾項
   const pool=(night.textAnalysis&&night.textAnalysis.words)||[];
-  const related=pool.filter(w=>label.indexOf(w.w)>=0 || w.ctx.some(c=>stripHTML(c).indexOf(label)>=0)).slice(0,3);
-  const ctx=rawCtx+(exp?exp.reason:'');
+  const related=pool.filter(w=>label.indexOf(w.w)>=0 || core.indexOf(w.w)>=0
+    || w.ctx.some(c=>stripHTML(c).indexOf(label)>=0 || stripHTML(c).indexOf(core)>=0)).slice(0,3);
+  const reason=analysis&&analysis.reason ? analysis.reason : (exp?exp.reason:'');
+  const ctx=meaning+reason;
   const clusters=(night.textAnalysis&&night.textAnalysis.clusters)||[];
   let focus=null, best=-1;
   clusters.forEach(c=>{
@@ -2112,7 +2340,8 @@ function netTextAnalysis(n,night){
       + (String(c.name||'').split('').filter(ch=>ctx.indexOf(ch)>=0).length)*0.15;
     if(score>best){ best=score; focus=c; }
   });
-  return {freq,hits,related,focus,maxFreq:Math.max(1,...pool.map(w=>w.n||0)),expanded:!!exp};
+  return {freq,hits,related,focus,maxFreq:Math.max(1,...pool.map(w=>w.n||0)),
+    expanded:!!analysis||!!exp,meaning,core};
 }
 function netLinkHint(net,n,night){
   const pairs=net.targets[net.qid]||[];
@@ -2122,17 +2351,17 @@ function netLinkHint(net,n,night){
     const other=a===n.id?b:(b===n.id?a:null);
     if(other && byId[other] && partners.indexOf(byId[other].label)<0) partners.push(byId[other].label);
   });
-  /* v2.5.1：短原因＋來源代號，不要再整句節錄。
-     已有 ctx 的節點照用；只有「鬼故 · xxx／事件 · xxx」這種空說明才用對照表或延伸節錄。 */
   const label=String(n.label||'');
+  const analysis=NET_NODE_ANALYSIS[label]||null;
   const exp=NET_LABEL_EXPANSIONS[label];
   const nodeCtx=stripHTML(n.ctx||'');
   const generic=/^(事件|鬼故)\s*[·．:：]/.test(nodeCtx);
-  const rawCtx=generic ? stripHTML(NET_NODE_BRIEF[label]||nodeCtx) : nodeCtx;
-  let reason=exp ? exp.reason : '';
+  const meaning=analysis&&analysis.meaning ? analysis.meaning
+    : (generic ? stripHTML(NET_NODE_BRIEF[label]||nodeCtx) : nodeCtx);
+  let reason=analysis&&analysis.reason ? analysis.reason : (exp?exp.reason:'');
   if(!reason){
-    const code=(rawCtx.match(/[MHWD]\d{2}/)||[])[0];
-    const cleaned=rawCtx
+    const code=(meaning.match(/[MHWD]\d{2}/)||[])[0];
+    const cleaned=meaning
       .replace(/^\s*[MHWD]\d{2}\s*[：:]\s*/,'')
       .replace(/^\s*(地點|地方|人物機構|機構／人物|時間|事件|鬼故)\s*[·．:：]\s*/,'');
     if(cleaned && cleaned!==label){
@@ -2151,7 +2380,12 @@ function netLinkHint(net,n,night){
   reason=String(reason).replace(/[。；！？]+$/,'').trim();
   if(!reason) reason=`「${label}」與本夜檔案相近段落`;
   if(!partners.length) return `${reason}——這題暫時沒有指定連線，可自行畫出你認為成立的關係。`;
-  return `${reason}，因此應連到 ${partners.slice(0,3).map(p=>`<b>「${p}」</b>`).join('、')}${partners.length>3?` 等 ${partners.length} 個節點`:''}。`;
+  /* v2.5.8：逐條說明自己為什麼這樣連，不再只丟一串伙伴名稱。 */
+  const links=partners.map(p=>{
+    const why=netEdgeReason(label,p)||'兩者同屬本題的檔案脈絡，可對讀上方節點解讀。';
+    return `<li><b>「${p}」</b>：${why}</li>`;
+  }).join('');
+  return `<p>${reason}</p><ul class="nc-link-list">${links}</ul>`;
 }
 function showNetContext(net,id,night){
   const el=$('net-context'), n=net.nodes.find(x=>x.id===id); if(!el||!n) return;
@@ -2172,6 +2406,9 @@ function showNetContext(net,id,night){
   const freqHTML=`<div class="nc-freq"><div class="nc-freq-h">詞頻 <b>${ta.freq}</b> 次 <small>本夜 ${nightArticleText(night).length} 段文本內實際出現次數</small></div>
     <div class="nc-freq-bar"><i style="width:${Math.min(100,ta.freq*9)}%"></i></div>
     ${ta.related.length?`<div class="nc-freq-related">相關高頻詞：${ta.related.map(w=>`<span>${w.w} ${w.n}</span>`).join('')}</div>`:''}</div>`;
+  const meaningHTML=ta.meaning
+    ? `<div class="nc-meaning"><div class="nc-ctx-h">節點解讀</div><p>${ta.meaning}${ta.core&&ta.core!==n.label?`<small>核心字眼：${ta.core}</small>`:''}</p></div>`
+    : '';
   const ctxHTML=`<div class="nc-ctx"><div class="nc-ctx-h">上下文</div>${ta.hits.length
     ? ta.hits.map(h=>`<p><span class="nc-code">${h.code}</span>${h.extended?'<span class="nc-ext">延伸</span>':''}「${h.text}」</p>`).join('')
     : '<p class="nc-no-ref">本夜原文沒有直接出現這個詞，屬分析／標記用語；請對讀文字分頁的詞群。</p>'}</div>`;
@@ -2182,7 +2419,8 @@ function showNetContext(net,id,night){
      玩家按節點後還要再捲一次才看得到「因此應連到⋯」，等於沒有提示。 */
   el.innerHTML=`<div class="nc-h">${n.label}<small>${gl}${ta.freq?` · 詞頻 ${ta.freq}`:''}</small></div>`
     +`<div class="nc-status${status.charAt(0)==='✓'?' ok':''}">${status}</div>`
-    +`<div class="nc-hint"><div class="nc-ctx-h">連線提示</div><p>${netLinkHint(net,n,night)}</p></div>`
+    +meaningHTML
+    +`<div class="nc-hint"><div class="nc-ctx-h">連線提示</div>${netLinkHint(net,n,night)}</div>`
     +`<div class="nc-analysis"><div class="nc-analysis-title">文本分析 · 詞頻／上下文／詞群聚焦</div>${freqHTML}${ctxHTML}${clusterHTML}</div>`;
   // 完成任務會觸發整頁重繪，記住這份內容以便還原
   S.netContextId=id; S.netContextHTML=el.innerHTML;
@@ -2543,6 +2781,14 @@ document.addEventListener('DOMContentLoaded',()=>{
   /* 頁面一載入就嘗試播放首頁 BGM；被擋的瀏覽器會退化成靜音播放等手勢解鎖。 */
   startHomeBgm();
   setTimeout(()=>{ if(homeBgm && !homeBgm.muted && !homeBgm.paused) hideAudioHint(); }, 400);
+  /* v2.5.8：玩家若只是停在首頁、沒有任何新動作，也要保持 loop；
+     分頁重新可見或每隔幾秒檢查一次，只在首頁且未開始過場時補播。 */
+  const keepHomeBgm=()=>{
+    if(document.hidden || !homeScreenActive() || !homeAudioOn() || homeBgmCarry || homeBgmFadeTimer) return;
+    if(!homeBgm || homeBgm.paused) startHomeBgm();
+  };
+  document.addEventListener('visibilitychange',keepHomeBgm);
+  setInterval(keepHomeBgm,5000);
   /* 監聽永久保留：任何稍後被 autoplay 擋下的樣本，都會在下一次手勢補播。 */
   ['pointerdown','mousedown','touchstart','keydown'].forEach(ev=>
     document.addEventListener(ev,unlockAudio,true));
@@ -2550,7 +2796,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   window.__audioDiag=()=>({
     audio:S?S.audio:'(未開始遊戲)', saved:(loadSave()||{}).audio,
     ctx:soundCtx?soundCtx.state:'none', primed:mediaPrimed, unlocked:audioUnlocked,
-    bgm:homeBgm?{paused:homeBgm.paused,muted:homeBgm.muted,time:+homeBgm.currentTime.toFixed(1),ready:homeBgm.readyState,err:homeBgm.error?homeBgm.error.code:null}:null,
+    bgm:homeBgm?{loop:homeBgm.loop,paused:homeBgm.paused,muted:homeBgm.muted,time:+homeBgm.currentTime.toFixed(1),ready:homeBgm.readyState,err:homeBgm.error?homeBgm.error.code:null}:null,
     pending:pendingAudio.size, active:activeSamples.size, errors:audioErrors.slice()
   });
   const repaint=()=>{ if(S && $('floorplan-img')) renderFloorplan(); };

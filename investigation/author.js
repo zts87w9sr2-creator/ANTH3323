@@ -62,6 +62,12 @@ const AUTHOR_UI = {
   nodes: [], edges: [], history: [], sel: null, locked: false,
   deletedIds: new Set(), dragging: false, justDragged: false
 };
+/* v2.5.8：舊 localStorage 不應把新題目／新標題帶回舊版。 */
+const AUTHOR_TITLE_OVERRIDES = {
+  n1n1:'不同時期的美利樓和美利大廈分別有甚麼傳聞？這些傳聞有甚麼相同之處？',
+  n3n3:'華富邨居民有甚麼社區記憶？'
+};
+/* AUTHOR_NODE_LABEL_OVERRIDES 定義在 game.js（author.js 在其後載入），不要重複宣告。 */
 
 /* 建築物可用的問題清單。
    骨架一律是遊戲資料的三題 id，之後才補上本機／內建檔裡多出來的題目。
@@ -87,6 +93,7 @@ function authorQuestionIds(b) {
 }
 /* 某一題的標題 */
 function authorQuestionTitle(b, qid, all) {
+  if (AUTHOR_TITLE_OVERRIDES[qid]) return AUTHOR_TITLE_OVERRIDES[qid];
   /* v2.4.8：華富邨第 2 題已改為遊戲內的疊圖地圖任務，作者通道不需連線。 */
   if (b.id === 'wahfu' && qid === 'n3n2') return '亂葬崗範圍 · 疊圖地圖任務（不需連線）';
   const src = (all && all[b.id] && all[b.id].questions && all[b.id].questions[qid])
@@ -1206,6 +1213,13 @@ function authorRender() {
     AUTHOR_UI.nodes = authorMergeExtras(baseNodes, authorExtraFor(null));
     AUTHOR_UI.edges = (saved && saved.edges) ? saved.edges.map(e => [...e]) : [];
   }
+  /* v2.5.8：只改顯示名稱；id、座標與連線保持不變。 */
+  AUTHOR_UI.nodes.forEach(n => {
+    if (AUTHOR_NODE_LABEL_OVERRIDES[n.id]) n.label = AUTHOR_NODE_LABEL_OVERRIDES[n.id];
+    if (typeof NET_NODE_ANALYSIS !== 'undefined' && NET_NODE_ANALYSIS[n.label] && NET_NODE_ANALYSIS[n.label].meaning) {
+      n.ctx = NET_NODE_ANALYSIS[n.label].meaning;
+    }
+  });
   AUTHOR_UI.history = [];
   AUTHOR_UI.sel = null;
   // 節點位置一律由共用排版函數決定：這裡排成怎樣，遊戲裡就顯示成怎樣。
@@ -1510,7 +1524,7 @@ function authorAddNodeTo(qid, group) {
     groupLabel: meta.label,
     color: meta.color,
     x: 0.5, y: 0.5, n: 0, custom: true,
-    ctx: `作者新增：${label}`
+    ctx: `自訂節點：${label}；請補上來源代號與節點意義。`
   };
   // 立即寫進「較新的答案」裡（不動 nodes / questions 的既有內容）
   const all = loadAuthorAnswers();
