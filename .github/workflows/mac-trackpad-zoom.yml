@@ -1,0 +1,72 @@
+name: Improve Mac trackpad map zoom
+on:
+  push:
+    branches: ['preview/mac-trackpad-zoom']
+    paths: ['.github/workflows/mac-trackpad-zoom.yml']
+permissions:
+  contents: write
+jobs:
+  improve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          lfs: false
+      - name: Start from current production snapshot
+        run: git checkout --detach HEAD^
+      - name: Improve pinch and scroll behavior
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('assets/site.js')
+          s=p.read_text(encoding='utf-8')
+          a=s.index('// Safari desktop trackpad pinch:')
+          b=s.index('enableMacPinch(map);',a)
+          s=s[:a]+'''// Continuous desktop trackpad pinch: Safari GestureEvent and Chromium ctrl-wheel.
+          function enableMacPinch(m){
+           const el=m.getContainer();let pinch=null,frame=0,timer=0;
+           const ignored=e=>e.target?.closest?.('.leaflet-control,.leaflet-popup');
+           const point=e=>{const r=el.getBoundingClientRect();return L.point(Number.isFinite(e.clientX)?e.clientX-r.left:r.width/2,Number.isFinite(e.clientY)?e.clientY-r.top:r.height/2);};
+           function begin(kind,e){m.stop();const anchor=point(e);pinch={kind,zoom:m.getZoom(),anchor,latlng:m.containerPointToLatLng(anchor),delta:0,moved:false};}
+           function draw(){frame=0;if(!pinch)return;const p=pinch;const z=Math.max(m.getMinZoom(),Math.min(m.getMaxZoom(),p.zoom+p.delta));if(Math.abs(z-m.getZoom())<.0001)return;if(!p.moved){m._moveStart(true,false);p.moved=true;}const center=m.unproject(m.project(p.latlng,z).subtract(p.anchor.subtract(m.getSize().divideBy(2))),z);m._move(center,z,{pinch:true,round:false});}
+           function schedule(){if(!frame)frame=requestAnimationFrame(draw);}
+           function end(){clearTimeout(timer);timer=0;if(!pinch)return;if(frame){cancelAnimationFrame(frame);draw();}const p=pinch;pinch=null;if(p.moved){const z=m._limitZoom(m.getZoom());const center=m.unproject(m.project(p.latlng,z).subtract(p.anchor.subtract(m.getSize().divideBy(2))),z);m._move(center,z,{round:false})._moveEnd(true);}}
+           function start(e){if(ignored(e))return;e.preventDefault();end();begin('gesture',e);}
+           function change(e){if(pinch?.kind!=='gesture')return;e.preventDefault();if(Number.isFinite(e.scale)&&e.scale>0)pinch.delta=1.5*Math.log2(e.scale);schedule();}
+           function finish(e){if(pinch?.kind!=='gesture')return;if(e.cancelable)e.preventDefault();end();}
+           function wheel(e){if(!e.ctrlKey||ignored(e))return;e.preventDefault();e.stopImmediatePropagation();if(pinch?.kind==='gesture')return;if(!pinch)begin('wheel',e);const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?m.getSize().y:1);pinch.delta=Math.max(m.getMinZoom()-pinch.zoom,Math.min(m.getMaxZoom()-pinch.zoom,pinch.delta-Math.max(-100,Math.min(100,pixels))*.016));schedule();clearTimeout(timer);timer=setTimeout(end,140);}
+           el.addEventListener('gesturestart',start,{passive:false});
+           el.addEventListener('gesturechange',change,{passive:false});
+           el.addEventListener('gestureend',finish,{passive:false});
+           el.addEventListener('wheel',wheel,{capture:true,passive:false});
+           m.on('unload',()=>{clearTimeout(timer);if(frame)cancelAnimationFrame(frame);el.removeEventListener('gesturestart',start);el.removeEventListener('gesturechange',change);el.removeEventListener('gestureend',finish);el.removeEventListener('wheel',wheel,true);});
+          }
+          '''+s[b:]
+          assert s.count('wheelPxPerZoomLevel:95')==2
+          s=s.replace('wheelPxPerZoomLevel:95','wheelPxPerZoomLevel:60')
+          # Do not request a different raster tile level during every pinch frame.
+          s=s.replace('maxNativeZoom:19,attribution:','maxNativeZoom:19,updateWhenZooming:false,attribution:')
+          s=s.replace('maxNativeZoom:14,bounds:','maxNativeZoom:14,updateWhenZooming:false,bounds:')
+          s=s.replace("maxNativeZoom:18,attribution:","maxNativeZoom:18,updateWhenZooming:false,attribution:")
+          old="map.on('move zoom zoomend resize',applyClip);"
+          assert s.count(old)==1
+          s=s.replace(old,"let clipFrame=0;map.on('move zoom zoomend resize',()=>{if(!$('compare').checked||clipFrame)return;clipFrame=requestAnimationFrame(()=>{clipFrame=0;applyClip();});});")
+          p.write_text(s,encoding='utf-8')
+          p=Path('index.html')
+          raw=p.read_bytes()
+          new,n=re.subn(rb'(src\s*=\s*["\x27](?:\./)?assets/site\.js)(?:\?[^"\x27]*)?(["\x27])',rb'\g<1>?v=maczoom20261201\2',raw)
+          assert n>0, 'Main script reference not found'
+          p.write_bytes(new)
+          PY
+          node --check assets/site.js
+          git diff --stat
+      - name: Publish validated source change
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/site.js index.html
+          git commit -m "Improve continuous Mac trackpad pinch zoom and reduce tile churn"
+          git push origin HEAD:main
