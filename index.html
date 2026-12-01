@@ -75,6 +75,8 @@ body.gm-stage #experience .gm-toolbar{position:absolute;top:.7rem;left:.7rem;z-i
 body.gm-stage #experience .gm-toolbar .gm-btn{background:#0f1512d9;border-color:#8d8259cc;color:#efe7d2;font-size:.72rem;padding:.34rem .62rem;backdrop-filter:blur(6px)}
 body.gm-stage #experience #gm-frame-host{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;margin:0;min-height:0}
 body.gm-stage #experience .gm-frame{width:100%;height:100%;max-width:none;margin:0;border:0;min-height:0}
+/* 調查模式：iframe 沿用 .gm-frame 尺寸規則，只需讓容器在全螢幕時鋪滿 */
+body.gm-stage #experience #gm-investigate-host{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;margin:0;min-height:0}
 /* 全螢幕時工具列會在使用者停止操作後淡出，畫面只留下遊戲本身；移動滑鼠或按鍵即回復 */
 body.gm-stage #experience .gm-toolbar{transition:opacity .32s ease}
 body.gm-stage #experience.gm-idle .gm-toolbar{opacity:0;pointer-events:none}
@@ -1136,10 +1138,10 @@ $(&#x27;help&#x27;).onclick=e=&gt;{if(e.target.id===&#x27;help&#x27;)$(&#x27;hel
 window.addEventListener(&#x27;resize&#x27;,resize);openPlace(&#x27;island&#x27;,&#x27;terms&#x27;);
 })();&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></section><section id="experience" class="other" aria-label="遊戲模式" hidden>
 <div class="gm-home" data-gm-panel="home"><header class="gm-head"><div><p class="gm-eyebrow">HAUNT KONG ISLAND / PLAY</p><h1 tabindex="-1">遊戲模式</h1></div><p class="gm-head-note">選擇你的遊戲模式</p></header><div class="gm-picks">
-<button type="button" class="gm-card " data-gm-view="investigate" aria-labelledby="gm-name-investigate" aria-describedby="gm-desc-investigate gm-state-investigate"><svg class="gm-art" aria-hidden="true" focusable="false" viewBox="0 0 620 430" preserveAspectRatio="xMidYMid slice" fill="none"><defs><pattern id="gm-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M0 32V0H32" stroke="currentColor" stroke-width=".5" opacity=".24"/></pattern></defs><path d="M0 0h620v430H0z" fill="url(#gm-grid)"/><g stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><g opacity=".43"><path d="M63 310c63-10 114 14 174-22s80-108 162-120 107 40 169 16M64 326c74-12 124 12 177-28s90-106 158-110 110 42 167 17M62 343c76-11 134 8 189-35s84-95 146-99 123 44 171 18M61 361c74-9 139 1 198-42s83-91 141-89 120 40 165 21M58 379c84-10 154-4 211-47s77-84 129-82 119 38 169 24M57 397c90-11 153-6 218-53s77-76 125-73 116 33 170 22"/><path d="M85 117h139m-139 8h74m-74 8h96m-96 8h52M481 315h66m-66 9h49m-49 9h29M98 103v48m430 150v43M117 185h421M290 65v297" stroke-dasharray="2 5"/></g><g opacity=".62"><path d="M189 135l48-26 36 14 65-29 50 6 50-20 55 31 48-6-15 46-66 37-80 13-35 40-49 7-53-17-46 13-34-44-30-18z"/><path d="M189 135l54 96 30-108 23 125 42-154 7 147 43-141 72 88-22-108 88 71M144 179l97-21 88 41 81-54 83-34" stroke-dasharray="4 5"/><path d="M133 176h20m-10-10v20m386-76h20m-10-10v20"/></g><path d="M349 240l85 82 12-12-81-85m54 83l14-14 47 48a9 9 0 0 1-13 13z" stroke-width="2"/><circle cx="306" cy="188" r="75" fill="#182523" fill-opacity=".42" stroke-width="1.9"/><circle cx="306" cy="188" r="65" stroke-width=".8"/><circle cx="306" cy="188" r="34" stroke-dasharray="2 4"/><path d="M306 134v32m0 44v32m-54-54h32m44 0h32"/><circle cx="306" cy="188" r="8" stroke-width="1.4"/><path d="M271 165l-5-4m15-8l-4-6m64 68l6 5"/><path d="M465 110v38m-19-19h38m-19-12l5 12-5 12-5-12z" opacity=".8"/></g></svg><span class="gm-card-top"><span class="gm-serial" aria-hidden="true">MODE / 01</span><span class="gm-status" id="gm-state-investigate">開發中</span></span><span class="gm-card-bottom"><span><span class="gm-en" aria-hidden="true">INVESTIGATION</span><span class="gm-card-title gm-serif" id="gm-name-investigate">調查模式</span><span class="gm-card-desc" id="gm-desc-investigate">循着線索，追查傳說的來歷。</span></span><span class="gm-arrow" aria-hidden="true">↗</span></span></button>
+<button type="button" class="gm-card " data-gm-view="investigate" aria-labelledby="gm-name-investigate" aria-describedby="gm-desc-investigate gm-state-investigate"><svg class="gm-art" aria-hidden="true" focusable="false" viewBox="0 0 620 430" preserveAspectRatio="xMidYMid slice" fill="none"><defs><pattern id="gm-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M0 32V0H32" stroke="currentColor" stroke-width=".5" opacity=".24"/></pattern></defs><path d="M0 0h620v430H0z" fill="url(#gm-grid)"/><g stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><g opacity=".43"><path d="M63 310c63-10 114 14 174-22s80-108 162-120 107 40 169 16M64 326c74-12 124 12 177-28s90-106 158-110 110 42 167 17M62 343c76-11 134 8 189-35s84-95 146-99 123 44 171 18M61 361c74-9 139 1 198-42s83-91 141-89 120 40 165 21M58 379c84-10 154-4 211-47s77-84 129-82 119 38 169 24M57 397c90-11 153-6 218-53s77-76 125-73 116 33 170 22"/><path d="M85 117h139m-139 8h74m-74 8h96m-96 8h52M481 315h66m-66 9h49m-49 9h29M98 103v48m430 150v43M117 185h421M290 65v297" stroke-dasharray="2 5"/></g><g opacity=".62"><path d="M189 135l48-26 36 14 65-29 50 6 50-20 55 31 48-6-15 46-66 37-80 13-35 40-49 7-53-17-46 13-34-44-30-18z"/><path d="M189 135l54 96 30-108 23 125 42-154 7 147 43-141 72 88-22-108 88 71M144 179l97-21 88 41 81-54 83-34" stroke-dasharray="4 5"/><path d="M133 176h20m-10-10v20m386-76h20m-10-10v20"/></g><path d="M349 240l85 82 12-12-81-85m54 83l14-14 47 48a9 9 0 0 1-13 13z" stroke-width="2"/><circle cx="306" cy="188" r="75" fill="#182523" fill-opacity=".42" stroke-width="1.9"/><circle cx="306" cy="188" r="65" stroke-width=".8"/><circle cx="306" cy="188" r="34" stroke-dasharray="2 4"/><path d="M306 134v32m0 44v32m-54-54h32m44 0h32"/><circle cx="306" cy="188" r="8" stroke-width="1.4"/><path d="M271 165l-5-4m15-8l-4-6m64 68l6 5"/><path d="M465 110v38m-19-19h38m-19-12l5 12-5 12-5-12z" opacity=".8"/></g></svg><span class="gm-card-top"><span class="gm-serial" aria-hidden="true">MODE / 01</span><span class="gm-status" id="gm-state-investigate">可遊玩</span></span><span class="gm-card-bottom"><span><span class="gm-en" aria-hidden="true">INVESTIGATION</span><span class="gm-card-title gm-serif" id="gm-name-investigate">調查模式</span><span class="gm-card-desc" id="gm-desc-investigate">循着線索，追查傳說的來歷。</span></span><span class="gm-arrow" aria-hidden="true">↗</span></span></button>
 <button type="button" class="gm-card gm-travel" data-gm-view="travel" aria-labelledby="gm-name-travel" aria-describedby="gm-desc-travel gm-state-travel"><svg class="gm-art" aria-hidden="true" focusable="false" viewBox="0 0 620 430" preserveAspectRatio="xMidYMid slice" fill="none"><defs><pattern id="gm-windows" width="19" height="16" patternUnits="userSpaceOnUse"><path d="M3 3h11v7H3zM9 3v7" stroke="currentColor" stroke-width=".75" opacity=".66"/></pattern></defs><g stroke="currentColor" stroke-width="1" stroke-linejoin="round"><g opacity=".45"><circle cx="311" cy="174" r="157" stroke-dasharray="1 6"/><circle cx="311" cy="174" r="136"/><path d="M311 11v23m0 280v24M147 174h24m281 0h24M194 58l15 17m202 201l17 15m0-234l-17 18M211 275l-17 16"/><path d="M33 234c37-26 67-22 92-17s52 1 72-21m227 42c46-42 72-60 98-42s49 10 69-7"/></g><g opacity=".9"><path d="M194 281V138l34-25 46 14v162M228 113v169m-34-136l34-24 46 15m-46-24v-9m46 179V87l55-22 71 24v193m-71-217v219m-55-186l55-22 71 24m-71-35V51h26v23m45 211V149l33-13 36 13v133m-36-146v150" fill="#28271d"/><path d="M285 103l32-13v174l-32 3zm56-13l46 14v164l-46-2zM200 153l21-14v132l-21 2zm37-15l30 10v125l-30-3zm172 21l18-9v121l-18 3zm31-9l22 8v114l-22-2z" fill="url(#gm-windows)"/><path d="M78 295l89-14 66 4 52-9 114 7 82 1 83 14M118 309h365m-313 13h351m-437 12h142m28 0h229m-333 12h296m-178 12h51" opacity=".7"/><path d="M105 262v33m0-22l-12-13m12 11l19-16m367 12v22m0-13l19-16m-19 10l-14-15" opacity=".57"/></g><path d="M468 82a24 24 0 0 1-24-27 24 24 0 1 0 26 27z" opacity=".84"/><path d="M182 80h12m-6-6v12m319 27h12m-6-6v12m-377 41h10m-5-5v10" opacity=".76"/></g></svg><span class="gm-card-top"><span class="gm-serial" aria-hidden="true">MODE / 02</span><span class="gm-status" id="gm-state-travel">可遊玩</span></span><span class="gm-card-bottom"><span><span class="gm-en" aria-hidden="true">TIME TRAVEL</span><span class="gm-card-title gm-serif" id="gm-name-travel">穿越模式</span><span class="gm-card-desc" id="gm-desc-travel">回到故事發生的年代。</span></span><span class="gm-arrow" aria-hidden="true">↗</span></span></button>
 </div></div>
-<div class="gm-inner" data-gm-panel="investigate" hidden><div class="gm-toolbar"><button type="button" class="gm-btn" data-gm-view="home">← 返回遊戲模式</button></div><div class="gm-wait"><p class="gm-eyebrow">MODE 01 / INVESTIGATION</p><h2 tabindex="-1">敬請期待</h2><p>調查模式仍在製作中。</p></div></div>
+<div class="gm-inner gm-player" data-gm-panel="investigate" hidden><div class="gm-toolbar"><button type="button" class="gm-btn" data-gm-view="home">← 返回遊戲模式</button></div><p class="gm-eyebrow">MODE 01 / INVESTIGATION</p><h2 tabindex="-1">調查模式 · 鬼故有跡</h2><div id="gm-investigate-host"></div></div>
 <div class="gm-inner" data-gm-panel="travel" hidden><div class="gm-toolbar"><button type="button" class="gm-btn" data-gm-view="home">← 返回遊戲模式</button></div><p class="gm-eyebrow">MODE 02 / TIME TRAVEL</p><h2 tabindex="-1">穿越模式</h2><p>選擇一個地點，走進它的舊日故事。</p><div id="gm-levels" class="gm-list"></div><p>更多關卡製作中。</p></div>
 <div class="gm-inner gm-player" data-gm-panel="play" hidden><div class="gm-toolbar"><button type="button" class="gm-btn" data-gm-view="travel">← 返回關卡選單</button><button type="button" class="gm-btn" id="gm-map-back" hidden>返回地圖詳情</button><button type="button" class="gm-btn" id="gm-fs-toggle" aria-pressed="false" title="切換全螢幕（Esc 亦可離開）">⛶ 退出全螢幕</button></div><p class="gm-eyebrow">MODE 02 / TIME TRAVEL</p><h2 tabindex="-1" id="gm-play-title"></h2><div id="gm-frame-host"></div></div>
 </section><section id="about" class="other" hidden><span class="kicker">ABOUT THE PROJECT</span><h1>關於港島冥勝</h1><p>ANTH3323 · Digital Humanities for Archaeology and Anthropology</p><h2>研究範圍</h2><p>以香港島為範圍，整理公開記載的都市傳說、地方故事及相關歷史背景。42 則故事分屬 33 個地點；31 個有點座標，另外兩個以舊海岸線或歷史候選範圍呈現。</p><h2>資料及分類方法</h2><p>一個地點可對應多則故事。故事按七大主題編碼，可包含多個標籤；主題地圖以各地點的主要主題呈現，同票按原分類規則處理。地圖上的顏色不代表鬼故事的真實性或發生頻率。年代篩選區分故事年代與僅有記載／背景年份的資料。</p><h2>定位與限制</h2><p>座標採 WGS84，建築、街道或區域代表點並非故事精確發生位置；歷史範圍為研究用近似繪製。來源可證明傳說有流傳或記載，不能證明超自然事件確實發生。資料有蒐集與媒體報道偏差。</p><h2>資料來源</h2><p>各則故事及歷史背景來源列於 Read More。現代底圖：<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>；1960–1964 和 1976 圖層：<a href="https://hkgeotiles.com/" target="_blank" rel="noopener">HKGeoTiles</a>。1927、1957 為 QGIS 匯出的地理配準歷史地圖；原圖及圖像授權仍須按組內資料補充。</p><p class="hint">試作版：故事文字使用備份版本，待核對最新原表；照片為地點參考，並非事件影像。</p></section></main>
@@ -1161,6 +1163,7 @@ window.addEventListener(&#x27;resize&#x27;,resize);openPlace(&#x27;island&#x27;,
   const detail = $('detail');
   const content = $('detailContent');
   const host = $('gm-frame-host');
+  const investigateHost = $('gm-investigate-host');
   const panels = [...game.querySelectorAll('[data-gm-panel]')];
   const navTabs = [...nav.querySelectorAll('button[data-page]')];
   let mapReturn = null;
@@ -1235,14 +1238,26 @@ window.addEventListener(&#x27;resize&#x27;,resize);openPlace(&#x27;island&#x27;,
       } catch (error) { /* 忽略 */ }
     }
   }
+  /* 調查模式《鬼故有跡》：整包靜態遊戲放在 investigation/，用 iframe 載入。
+     allow-same-origin 讓遊戲的 localStorage 存檔可用（opaque origin 會丟 SecurityError）。 */
+  function openInvestigation() {
+    if (investigateHost.firstElementChild) return;
+    const frame = make('iframe', null, 'gm-frame');
+    frame.title = '鬼故有跡 · 調查模式';
+    frame.src = 'investigation/index.html';
+    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+    investigateHost.replaceChildren(frame);
+  }
   function setView(view, focus = true) {
-    if (view !== 'play') {
+    if (view !== 'play' && view !== 'investigate') {
       exitStage();
       host.replaceChildren();
+      investigateHost.replaceChildren();
       mapReturn = null;
     }
     for (const panel of panels) panel.hidden = panel.dataset.gmPanel !== view;
     currentView = view;
+    if (view === 'investigate') { enterStage(); openInvestigation(); }
     updateHeight();
     syncFsToggle();
     if (focus) panels.find(panel => !panel.hidden)?.querySelector('h1,h2')?.focus();
@@ -1387,7 +1402,9 @@ window.addEventListener(&#x27;resize&#x27;,resize);openPlace(&#x27;island&#x27;,
   });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || detail.open) return;
-    if (isStage() && !document.fullscreenElement) exitStage();
+    if (isStage() && !document.fullscreenElement) {
+      if (currentView === 'investigate') setView('home'); else exitStage();
+    }
   });
   document.addEventListener('DOMContentLoaded', () => {
     if (!$('hk-site-css').sheet) document.documentElement.classList.add('hk-no-site-css');
