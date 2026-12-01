@@ -1,0 +1,62 @@
+name: Optimize 1927 web overlay
+on:
+  push:
+    branches: ['preview/1927-web-optimized']
+    paths: ['.github/workflows/optimize-1927-overlay.yml']
+permissions:
+  contents: write
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          lfs: false
+      - name: Prepare clean production base
+        run: git checkout --detach HEAD^
+      - name: Optimize and validate map
+        run: |
+          python -m pip install Pillow
+          python - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          import subprocess, re
+          source=Path('data/1927HongKongHistoricalMap_3.webp')
+          target=Path('data/1927HongKongHistoricalMap_3_web.webp')
+          with Image.open(source) as original:
+              img=original.convert('RGBA')
+              assert img.size == (8517,6393), img.size
+              for quality in (88,84,80,76,72):
+                  img.save(target,'WEBP',quality=quality,method=5,alpha_quality=100)
+                  if target.stat().st_size <= 15*1024*1024: break
+              with Image.open(target) as check:
+                  assert check.size==img.size
+                  assert check.convert('RGBA').getchannel('A').tobytes()==img.getchannel('A').tobytes()
+              assert target.stat().st_size<=15*1024*1024, target.stat().st_size
+              print('WebP quality',quality,'bytes',target.stat().st_size,'dimensions',img.size)
+          files=subprocess.check_output(['git','ls-files','-z','*.js','*.html']).decode().split('\0')
+          changed=[]
+          for name in filter(None,files):
+              p=Path(name)
+              raw=p.read_bytes()
+              new=raw.replace(b'1927HongKongHistoricalMap_3.png',b'1927HongKongHistoricalMap_3_web.webp').replace(b'1927HongKongHistoricalMap_3.webp',b'1927HongKongHistoricalMap_3_web.webp')
+              if p.suffix=='.html':
+                  new=re.sub(rb'(src\s*=\s*["\'](?:\./)?(?:assets/)?site\.js)(?:\?[^"\']*)?(["\'])',rb'\g<1>?v=1927web20261201\2',new)
+              if new!=raw:
+                  p.write_bytes(new)
+                  changed.append(name)
+                  print('Updated',name)
+          assert 'assets/site.js' in changed
+          assert 'site.js' in changed
+          assert 'qgis-original.html' in changed
+          subprocess.run(['git','add',str(target),*changed],check=True)
+          PY
+          git diff --cached --stat
+      - name: Publish validated fix without overwriting concurrent changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Optimize 1927 historical overlay and refresh script cache"
+          git push origin HEAD:main
