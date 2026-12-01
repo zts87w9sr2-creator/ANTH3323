@@ -1,0 +1,73 @@
+name: Build 1927 map tiles
+on:
+  push:
+    branches: ['preview/1927-tiles']
+    paths: ['.github/workflows/build-1927-tiles.yml']
+permissions:
+  contents: write
+jobs:
+  tiles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: Generate georeferenced tile pyramid
+        run: |
+          python -m pip install Pillow
+          python - <<'PY'
+          import math, re, subprocess
+          from pathlib import Path
+          from PIL import Image
+          src=Image.open('data/1927HongKongHistoricalMap_3.webp').convert('RGBA')
+          assert src.size==(8517,6393), src.size
+          south,west,north,east=22.06644608625031,113.6848600722476,22.68280804256718,114.57281615662785
+          def xy(lat,lon,z):
+              world=256*2**z
+              return ((lon+180)/360*world,(1-math.asinh(math.tan(math.radians(lat)))/math.pi)/2*world)
+          root=Path('data/1927_tiles')
+          count=0
+          for z in range(9,15):
+              left,top=xy(north,west,z)
+              right,bottom=xy(south,east,z)
+              sx=src.width/(right-left)
+              sy=src.height/(bottom-top)
+              for x in range(math.floor(left/256),math.ceil(right/256)):
+                  for y in range(math.floor(top/256),math.ceil(bottom/256)):
+                      tile=src.transform((256,256),Image.Transform.AFFINE,(sx,0,(x*256-left)*sx,0,sy,(y*256-top)*sy),resample=Image.Resampling.BICUBIC,fillcolor=(0,0,0,0))
+                      p=root/str(z)/str(x)/(str(y)+'.webp')
+                      p.parent.mkdir(parents=True,exist_ok=True)
+                      tile.save(p,'WEBP',quality=90,method=4,alpha_quality=100)
+                      count+=1
+          files=list(root.rglob('*.webp'))
+          assert len(files)==count and count>500
+          for p in files:
+              with Image.open(p) as im:
+                  assert im.size==(256,256)
+                  im.verify()
+          print('Verified tiles:',count,'total bytes:',sum(p.stat().st_size for p in files))
+          for name in ('assets/site.js','site.js'):
+              p=Path(name)
+              s=p.read_text(encoding='utf-8')
+              old="h.layer=h.image?L.imageOverlay"
+              new="h.layer=h.id==='1927'?L.tileLayer('data/1927_tiles/{z}/{x}/{y}.webp',{pane:'historic'+h.id,opacity:h.opacity,minZoom:9,maxZoom:19,maxNativeZoom:14,bounds:L.latLngBounds(h.bounds),noWrap:true,keepBuffer:2,attribution:'1927 歷史地圖（QGIS 匯出）'}):h.image?L.imageOverlay"
+              assert s.count(old)==1,name
+              p.write_text(s.replace(old,new),encoding='utf-8')
+          for name in ('index.html',):
+              p=Path(name)
+              s=p.read_bytes()
+              new,n=re.subn(rb'(src\s*=\s*["\x27](?:\./)?(?:assets/)?site\.js)(?:\?[^"\x27]*)?(["\x27])',rb'\g<1>?v=1927tiles20261201\2',s)
+              assert n>0,'No main script cache key found'
+              p.write_bytes(new)
+          PY
+          node --check assets/site.js
+          node --check site.js
+      - name: Commit tested assets to preview branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/1927_tiles assets/site.js site.js index.html
+          git diff --cached --stat | tail -10
+          git commit -m "Use georeferenced 1927 tile pyramid for faster map toggling"
+          git push origin HEAD:preview/1927-tiles
