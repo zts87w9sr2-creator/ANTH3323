@@ -77,6 +77,28 @@ body.gm-stage #experience #gm-frame-host{position:absolute;inset:0;display:block
 body.gm-stage #experience .gm-frame{width:100%;height:100%;max-width:none;margin:0;border:0;min-height:0}
 /* 調查模式：iframe 沿用 .gm-frame 尺寸規則，只需讓容器在全螢幕時鋪滿 */
 body.gm-stage #experience #gm-investigate-host{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;margin:0;min-height:0}
+/* 調查模式進場轉場：CRT 訊號接入（純 CSS，約 2.2 秒；任意鍵／點擊可略過） */
+#gm-investigate-boot{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:#050b08;color:#a9e3d4;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;opacity:0;pointer-events:none;transition:opacity .32s ease;overflow:hidden}
+#gm-investigate-boot[hidden]{display:none}
+#gm-investigate-boot.is-on{opacity:1;pointer-events:auto}
+#gm-investigate-boot .gm-boot-grain{position:absolute;inset:-50%;background-image:repeating-linear-gradient(0deg,rgba(150,230,190,.055) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(150,230,190,.03) 0 1px,transparent 1px 4px);animation:gmBootGrain .18s steps(2) infinite;pointer-events:none}
+#gm-investigate-boot .gm-boot-scan{position:absolute;left:0;right:0;height:22%;background:linear-gradient(180deg,transparent,rgba(150,240,195,.10),transparent);animation:gmBootScan 1.15s linear infinite;pointer-events:none}
+#gm-investigate-boot .gm-boot-vignette{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 38%,rgba(0,0,0,.82) 100%);pointer-events:none}
+#gm-investigate-boot .gm-boot-box{position:relative;z-index:1;width:min(600px,84vw);padding:0 4px}
+#gm-investigate-boot .gm-boot-kicker{margin:0 0 14px;color:#6fc3ad;font-size:.72rem;letter-spacing:.28em}
+#gm-investigate-boot .gm-boot-line{margin:0;min-height:1.6em;font-size:clamp(1.05rem,2.6vw,1.6rem);letter-spacing:.14em;text-shadow:0 0 12px rgba(120,240,185,.45);white-space:pre-wrap}
+#gm-investigate-boot .gm-boot-caret{display:inline-block;width:.62em;height:1em;background:#a9e3d4;animation:gmBootBlink .55s steps(1) infinite;vertical-align:-.12em}
+#gm-investigate-boot .gm-boot-status{margin:18px 0 0;color:#7fae95;font-size:.72rem;letter-spacing:.2em}
+#gm-investigate-boot .gm-boot-bar{margin-top:12px;height:2px;background:rgba(111,195,173,.18);overflow:hidden}
+#gm-investigate-boot .gm-boot-bar i{display:block;height:100%;width:0;background:#6fc3ad;box-shadow:0 0 12px #6fc3ad;animation:gmBootFill 2.2s linear forwards}
+#gm-investigate-boot .gm-boot-hint{margin:14px 0 0;color:#5d7f70;font-size:.66rem;letter-spacing:.14em}
+.gm-frame.gm-investigate-frame{opacity:0;transition:opacity .6s ease}
+.gm-frame.gm-investigate-frame.is-ready{opacity:1}
+@keyframes gmBootGrain{0%{transform:translate(0,0)}50%{transform:translate(-2%,1%)}100%{transform:translate(1%,-1%)}}
+@keyframes gmBootScan{from{top:-25%}to{top:100%}}
+@keyframes gmBootBlink{0%,49%{opacity:1}50%,100%{opacity:0}}
+@keyframes gmBootFill{to{width:100%}}
+@media(prefers-reduced-motion:reduce){#gm-investigate-boot .gm-boot-grain,#gm-investigate-boot .gm-boot-scan,#gm-investigate-boot .gm-boot-caret{animation:none}}
 /* 全螢幕時工具列會在使用者停止操作後淡出，畫面只留下遊戲本身；移動滑鼠或按鍵即回復 */
 body.gm-stage #experience .gm-toolbar{transition:opacity .32s ease}
 body.gm-stage #experience.gm-idle .gm-toolbar{opacity:0;pointer-events:none}
@@ -1240,15 +1262,83 @@ window.addEventListener(&#x27;resize&#x27;,resize);openPlace(&#x27;island&#x27;,
   }
   /* 調查模式《鬼故有跡》：整包靜態遊戲放在 investigation/，用 iframe 載入。
      allow-same-origin 讓遊戲的 localStorage 存檔可用（opaque origin 會丟 SecurityError）。 */
+  /* 調查模式進場轉場：CRT 訊號接入。純 CSS + 逐字打字，約 2.2 秒；
+     任意鍵／點擊略過，Esc 返回模式選擇；reduced-motion 直接進遊戲。 */
+  const BOOT_MS = 2200;
+  let bootEl = null, bootTimers = [], bootRunning = false;
+  function clearBootTimers(){ bootTimers.forEach(clearTimeout); bootTimers = []; }
+  function bootNode(){
+    if(bootEl) return bootEl;
+    bootEl = make('div', null, 'gm-boot');
+    bootEl.id = 'gm-investigate-boot';
+    bootEl.setAttribute('role','status');
+    bootEl.setAttribute('aria-live','polite');
+    bootEl.innerHTML = '<div class="gm-boot-grain"></div><div class="gm-boot-scan"></div><div class="gm-boot-vignette"></div>'+
+      '<div class="gm-boot-box"><p class="gm-boot-kicker">HONG KONG ISLAND GHOST STORY ARCHIVE</p>'+
+      '<p class="gm-boot-line"><span class="gm-boot-text"></span><span class="gm-boot-caret">&nbsp;</span></p>'+
+      '<p class="gm-boot-status">MODE 01 / INVESTIGATION &middot; SIGNAL LINK</p>'+
+      '<div class="gm-boot-bar"><i></i></div>'+
+      '<p class="gm-boot-hint">按任意鍵或點擊略過 &middot; ESC 返回</p></div>';
+    /* 進調查模式時 #experience 會變成原生全螢幕元素，瀏覽器只渲染它的子樹；
+       遮罩必須掛在 game 裡面，掛到 body 會完全看不見。 */
+    game.appendChild(bootEl);
+    bootEl.addEventListener('click', ()=>{ if(bootRunning) finishBoot(); });
+    return bootEl;
+  }
+  function bootTone(){
+    /* 短促「訊號接入」提示音，不載入 mp3，避免和遊戲首頁 BGM 疊在一起。 */
+    try{
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if(!Ctx) return;
+      const ctx = new Ctx(), t = ctx.currentTime;
+      [0,0.13,0.28].forEach((d,i)=>{
+        const o=ctx.createOscillator(), g=ctx.createGain();
+        o.type='square'; o.frequency.value=520+i*220;
+        g.gain.setValueAtTime(0.0001,t+d);
+        g.gain.exponentialRampToValueAtTime(0.035,t+d+0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.09);
+        o.connect(g); g.connect(ctx.destination); o.start(t+d); o.stop(t+d+0.1);
+      });
+      setTimeout(()=>{ try{ctx.close();}catch(e){} },700);
+    }catch(e){}
+  }
+  function runInvestigateBoot(){
+    if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches){ openInvestigation(); return; }
+    const el=bootNode();
+    clearBootTimers(); bootRunning=true;
+    el.hidden=false;
+    /* 重播時清空上一輪打字，並重啟進度線動畫（CSS animation 只會播一次）。 */
+    const text=el.querySelector('.gm-boot-text'); text.textContent='';
+    const bar=el.querySelector('.gm-boot-bar i');
+    bar.style.animation='none'; void bar.offsetWidth; bar.style.animation='';
+    requestAnimationFrame(()=>el.classList.add('is-on'));
+    bootTone();
+    const msg='建立連線 · 讀取調查檔案……';
+    Array.from(msg).forEach((ch,i)=>bootTimers.push(setTimeout(()=>{ if(bootRunning) text.textContent+=ch; },180+i*62)));
+    bootTimers.push(setTimeout(()=>{ if(bootRunning) finishBoot(); }, BOOT_MS));
+  }
+  function finishBoot(){
+    if(!bootRunning) return;
+    bootRunning=false; clearBootTimers();
+    if(bootEl){ bootEl.classList.remove('is-on'); setTimeout(()=>{ if(bootEl && !bootRunning) bootEl.hidden=true; },340); }
+    openInvestigation();
+  }
+  function cancelBoot(){
+    if(!bootRunning) return;
+    bootRunning=false; clearBootTimers();
+    if(bootEl){ bootEl.classList.remove('is-on'); bootEl.hidden=true; }
+  }
   function openInvestigation() {
     if (investigateHost.firstElementChild) return;
-    const frame = make('iframe', null, 'gm-frame');
+    const frame = make('iframe', null, 'gm-frame gm-investigate-frame');
     frame.title = '鬼故有跡 · 調查模式';
     frame.src = 'investigation/index.html';
     frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
     investigateHost.replaceChildren(frame);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>frame.classList.add('is-ready')));
   }
   function setView(view, focus = true) {
+    if (bootRunning && view !== 'investigate') cancelBoot();
     if (view !== 'play' && view !== 'investigate') {
       exitStage();
       host.replaceChildren();
@@ -1257,7 +1347,7 @@ window.addEventListener(&#x27;resize&#x27;,resize);openPlace(&#x27;island&#x27;,
     }
     for (const panel of panels) panel.hidden = panel.dataset.gmPanel !== view;
     currentView = view;
-    if (view === 'investigate') { enterStage(); openInvestigation(); }
+    if (view === 'investigate') { enterStage(); if (!bootRunning) runInvestigateBoot(); }
     updateHeight();
     syncFsToggle();
     if (focus) panels.find(panel => !panel.hidden)?.querySelector('h1,h2')?.focus();
@@ -1396,11 +1486,21 @@ window.addEventListener(&#x27;resize&#x27;,resize);openPlace(&#x27;island&#x27;,
   });
   // 使用者按 Esc 或系統離開原生全螢幕時，同步離開沉浸版面，避免畫面卡在全螢幕。
   document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement && isStage()) { exitStage(); return; }
+    if (!document.fullscreenElement && isStage()) {
+      /* 原生全螢幕會吃掉 Esc，頁面收不到 keydown；轉場中被 Esc 中斷時直接回模式選擇，
+         轉場結束後（遊戲已在 iframe 裡）則保留原行為，只離開沉浸版面。 */
+      const wasBooting = bootRunning;
+      cancelBoot();
+      if (wasBooting && currentView === 'investigate') setView('home');
+      else exitStage();
+      return;
+    }
     updateHeight();
     syncFsToggle();
   });
   document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && bootRunning) { cancelBoot(); setView('home'); return; }
+    if (bootRunning && e.key !== 'Escape') { finishBoot(); return; }
     if (e.key !== 'Escape' || detail.open) return;
     if (isStage() && !document.fullscreenElement) {
       if (currentView === 'investigate') setView('home'); else exitStage();

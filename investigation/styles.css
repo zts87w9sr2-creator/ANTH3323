@@ -756,6 +756,8 @@ button.start-card{cursor:pointer}
   font-family:var(--mono);font-size:11px;line-height:1.6;padding:7px 10px;margin-bottom:14px
 }
 .art-grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);gap:18px;align-items:start}
+/* v2.5.7：沒有剪報相片時不產生 .art-side，文字直接吃掉右邊欄位，不再留一條空白 */
+.art-grid.art-grid-full{grid-template-columns:minmax(0,1fr)}
 .art-main{min-width:0}
 .art-headline{
   font-family:var(--serif);font-size:21px;font-weight:700;line-height:1.55;

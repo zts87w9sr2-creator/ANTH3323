@@ -84,6 +84,9 @@ let S = null, rafId = null, lastTick = 0;
 let soundCtx = null, ambient = null, SOUND_SCALE = 1, ghostSfxTimer = 0, ghostSfxRef = null;
 let callTimer = null, callSeconds = 0;
 let homeBgm = null, nightSampleIdx = 0, generalSampleTimer = 0, moveSampleTimer = 0;
+/* v2.5.7：首頁 BGM 在按「新遊戲」後延續，過場開始後 4 秒線性淡出。 */
+const HOME_BGM_FADE_SEC = 4;
+let homeBgmCarry = false, homeBgmFadeToken = 0, homeBgmFadeTimer = null;
 const activeSamples = new Set();
 /* v2.5.4：被瀏覽器 autoplay 政策擋下、等待第一次手勢補播的 <audio> */
 const pendingAudio = new Set();
@@ -162,7 +165,10 @@ function refreshContinue() {
 function show(id) {
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   $(id).classList.add('active');
-  if(id==='screen-home') startHomeBgm(); else stopHomeBgm();
+  if(id==='screen-home'){ cancelHomeBgmFade(); homeBgmCarry=false; startHomeBgm(); }
+  else if(!homeBgmCarry) stopHomeBgm();
+  /* homeBgmCarry=true（新遊戲 → 設定 → 過場 → 遊戲）時，BGM 由
+     fadeOutHomeBgm() 自己收尾，任何 show() 都不要硬切。 */
 }
 function toast(msg, type) {
   const t = $('toast');
@@ -199,7 +205,10 @@ let introTimers = [], introToken = 0, introNext = null;
 function clearIntroTimers(){ introTimers.forEach(clearTimeout); introTimers = []; }
 function playIntro(key, next) {
   resumeAudio();
-  playSample(SCENE_AUDIO.intro);
+  /* v2.5.7：首頁 BGM 若從「新遊戲」延續下來，過場一開始就用 4 秒淡出，
+     和過場音樂交疊；過場音樂原檔 15 秒，讓它自然播完，不再 5 秒截斷＋1.5 秒淡出。 */
+  if(homeBgmCarry && homeBgm) fadeOutHomeBgm(HOME_BGM_FADE_SEC);
+  playSample(SCENE_AUDIO.intro,{duration:0,fadeOut:0});
   if(key==='tutorial') playSample(SCENE_AUDIO.tutorialPhone);
   introNext = next;
   const token = ++introToken;
@@ -375,6 +384,8 @@ function playSample(key, o){
   return a;
 }
 function stopAllSamples(){
+  homeBgmFadeToken++; if(homeBgmFadeTimer){ clearTimeout(homeBgmFadeTimer); homeBgmFadeTimer=null; }
+  homeBgmCarry=false;
   activeSamples.forEach(a=>{ try{a.pause();a.currentTime=0;}catch(e){} });
   activeSamples.clear(); pendingAudio.clear(); homeBgm=null;
 }
@@ -438,7 +449,36 @@ function unlockAudio(){
   audioUnlocked=true;
   hideAudioHint();
 }
+function cancelHomeBgmFade(){
+  homeBgmFadeToken++;
+  if(homeBgmFadeTimer){ clearTimeout(homeBgmFadeTimer); homeBgmFadeTimer=null; }
+  if(homeBgm){ try{ homeBgm.volume=AUDIO_SAMPLES[SCENE_AUDIO.home].vol; }catch(e){} }
+}
+/* 4 秒線性淡出，結束後才真正暫停並清掉 homeBgm；中途回首頁會取消淡出並還原音量。 */
+function fadeOutHomeBgm(sec){
+  if(!homeBgm) return;
+  const a=homeBgm;
+  const base=AUDIO_SAMPLES[SCENE_AUDIO.home].vol;
+  const startVol=a.volume>0?a.volume:base;
+  const ms=Math.max(0.1,sec||HOME_BGM_FADE_SEC)*1000;
+  const t0=performance.now();
+  const token=++homeBgmFadeToken;
+  const step=()=>{
+    if(token!==homeBgmFadeToken || homeBgm!==a) return;
+    const p=Math.min(1,(performance.now()-t0)/ms);
+    try{ a.volume=Math.max(0,startVol*(1-p)); }catch(e){}
+    if(p<1){ homeBgmFadeTimer=setTimeout(step,50); return; }
+    homeBgmFadeTimer=null;
+    try{ a.pause(); a.currentTime=0; }catch(e){}
+    activeSamples.delete(a);
+    if(homeBgm===a) homeBgm=null;
+    homeBgmCarry=false;
+  };
+  step();
+}
 function stopHomeBgm(){
+  homeBgmFadeToken++;
+  if(homeBgmFadeTimer){ clearTimeout(homeBgmFadeTimer); homeBgmFadeTimer=null; }
   if(!homeBgm) return;
   try{ homeBgm.pause(); homeBgm.currentTime=0; }catch(e){}
   activeSamples.delete(homeBgm); homeBgm=null;
@@ -540,7 +580,7 @@ function openComputer() {
   }
   tutorialAction('comp-on');
 }
-function goNewGame(){ ensureAudio(); show('screen-setup'); }
+function goNewGame(){ ensureAudio(); homeBgmCarry=true; show('screen-setup'); }
 function clearNightState() {
   S.ghosts = []; S.ward = null; ghostSfxRef = null;
   stopGhostAmbient(); SOUND_SCALE = 1; ghostSfxTimer = 0;
@@ -1284,7 +1324,7 @@ function articleSectionHTML(a,index){
   return `<section class="doc-article art-${a.kind||'text'}${index?' art-report-part':''}">
     <div class="art-label">${a.label||'原件節錄'}${a.date?' · '+a.date:''}</div>
     ${a.translation?'<div class="art-trans">語譯版本 · 原文請參考出處連結</div>':''}
-    <div class="art-grid"><div class="art-main">
+    <div class="art-grid${clips?'':' art-grid-full'}"><div class="art-main">
       <h5 class="art-headline">${markHighlights((a.headline||[]).join('<br>'))}</h5>
       ${a.lead?`<p class="art-lead">${markHighlights(a.lead)}</p>`:''}
       <div class="art-paras">${paras}</div>
