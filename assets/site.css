@@ -258,3 +258,8 @@ main>.fullview iframe{display:block;width:100%;height:100%;border:0;}
 .detail-place-title{margin-bottom:20px}
 #detail.story-detail #detailContent .detail-place-meta .popup-place,#detail.story-detail #detailContent .detail-place-meta .popup-precision{flex:0 0 auto;width:100%;margin:0}
 #detail.story-detail #detailContent .detail-place-meta .popup-precision{line-height:1.4}
+
+/* Modern basemap colours are applied to the tile pane only. */
+.leaflet-tile-pane[data-basemap="hkms"]{filter:invert(1) contrast(.88) brightness(1.32) saturate(.45)}
+.leaflet-tile-pane[data-basemap="positron"]{filter:grayscale(1) brightness(.94) contrast(1.16)}
+.hkms-credit img{vertical-align:middle}
